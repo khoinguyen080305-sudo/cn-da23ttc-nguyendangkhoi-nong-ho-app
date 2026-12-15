@@ -1,4 +1,35 @@
-# Ứng Dụng Hỗ Trợ Nông Hộ Tiếp Cận Thị Trường Và Tiêu Thụ Sản Phẩm
+<div align="center">
+
+  <img src="assets/images/logo_icon.svg" alt="THÔNG VỤ Logo" width="88" />
+
+  <h1>THÔNG VỤ (nongho-app)</h1>
+
+  <p>
+    Ứng dụng hỗ trợ nông hộ tiếp cận thị trường và tiêu thụ nông sản theo mùa vụ — kết nối 1–1 với người mua và tự động trừ kho khi chốt đơn.
+  </p>
+
+  <p>
+    <img src="https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=flat&logo=php&logoColor=white" alt="PHP 8.4+" />
+    <img src="https://img.shields.io/badge/MySQL-InnoDB%206%20B%E1%BA%A3ng-4479A1?style=flat&logo=mysql&logoColor=white" alt="MySQL InnoDB" />
+    <img src="https://img.shields.io/badge/UI-Bootstrap%205.3-7952B3?style=flat&logo=bootstrap&logoColor=white" alt="Bootstrap 5.3" />
+    <img src="https://img.shields.io/badge/Architecture-MVC%20Thu%E1%BA%A7n-15803d?style=flat" alt="MVC Thuần" />
+    <img src="https://img.shields.io/badge/Smart%20Matching-5%20Ti%C3%AAu%20Ch%C3%AD-f59e0b?style=flat" alt="Smart Matching" />
+  </p>
+
+  <p>
+    <a href="#-thông-tin-đồ-án">Thông tin đồ án</a> ·
+    <a href="#-hướng-dẫn-cài-đặt--chạy-dự-án">Hướng dẫn cài đặt</a> ·
+    <a href="#-danh-sách-tài-khoản-mẫu-để-test-ngay-nông-hộ--người-mua">Tài khoản test</a> ·
+    <a href="#-cấu-trúc-thư-mục-mã-nguồn-mvc">Cấu trúc MVC</a>
+  </p>
+
+  <br />
+
+  <a href="#-hướng-dẫn-cài-đặt--chạy-dự-án">
+    <img src="assets/images/readme_banner.png" alt="THÔNG VỤ - Kết nối trực tiếp nông hộ và người mua" width="100%" />
+  </a>
+
+</div>
 
 ---
 
@@ -54,22 +85,6 @@ Mở tab mới trên trình duyệt và truy cập:
 
 ---
 
-## 🔑 DANH SÁCH TÀI KHOẢN MẪU ĐỂ TEST NGAY (NÔNG HỘ & NGƯỜI MUA)
-
-Hệ thống sử dụng **Số điện thoại (10 chữ số)** làm tài khoản đăng nhập (không cần Email). Dưới đây là danh sách các tài khoản người dùng mẫu được cài đặt sẵn trong cơ sở dữ liệu để bạn có thể đăng nhập thử nghiệm ngay lập tức:
-
-> 🔐 **MẬT KHẨU MẶC ĐỊNH DÙNG CHUNG:** **`110123117@`**
-
-| Vai trò                         | Số điện thoại |   Mật khẩu   | Tên tài khoản                 | Mục đích kiểm thử tính năng                                                                             |
-| :------------------------------ | :-----------: | :----------: | :---------------------------- | :------------------------------------------------------------------------------------------------------ |
-| **👨‍🌾 Nông Hộ (Chủ vườn 1)**     | `0900000002`  | `110123117@` | Nông Hộ Anh Khôi (Vĩnh Long)  | Có sẵn bưởi, sầu riêng; tiếp nhận đơn, đàm phán giá, chốt đơn trừ kho, xem gợi ý Smart Matching %.      |
-| **👨‍🌾 Nông Hộ (Chủ vườn 2)**     | `0900000003`  | `110123117@` | Nông Hộ Anh Huy (Cần Thơ)     | Đăng bán nông sản mới, quản lý mùa vụ (sắp thu hoạch, huy hiệu đếm ngược ngày cắt trái).                |
-| **👨‍🌾 Nông Hộ (Chủ vườn 3)**     | `0900000004`  | `110123117@` | Trang Trại Minh Nhựt (Cà Mau) | Thử nghiệm tính năng **Ẩn / Hiện kho hàng** (món hàng bị ẩn sẽ tự động chìm xuống đáy danh sách).       |
-| **🛒 Người Mua (Thương lái 1)** | `0900000005`  | `110123117@` | Cửa Hàng Phước Lộc (Đồng Nai) | Có Giỏ Hàng gom hàng, gửi đơn đề xuất giá thương lượng, xem 4 thẻ KPI chi tiêu & ưu đãi giảm giá.       |
-| **🛒 Người Mua (Thương lái 2)** | `0900000006`  | `110123117@` | Trái Cây Thúy Vy (TP.HCM)     | Đang bật cờ `phai_doi_mk = 1` để kiểm thử tính năng **ép đổi mật khẩu bắt buộc** khi dùng mật khẩu tạm. |
-
----
-
 ## 📁 CẤU TRÚC THƯ MỤC MÃ NGUỒN MVC
 
 ```
@@ -79,37 +94,37 @@ nongho-app/
 │
 ├── models/                        # TẦNG DỮ LIỆU & NGHIỆP VỤ (MODEL)
 │   ├── NguoiDung.php              # Xử lý tài khoản, đăng ký, đăng nhập, phân quyền, cấp mật khẩu tạm
-│   ├── DanhMuc.php               # Xử lý danh mục nông sản, cơ chế chống trùng lặp
-│   ├── SanPham.php               # Xử lý nông sản, bộ lọc AJAX, kho hàng, trừ kho, dọn rác ảnh cũ
-│   ├── DonHang.php               # Quản lý vòng đời thương lượng 3 bước, tính KPI doanh thu & tiết kiệm sỉ
-│   ├── NhuCau.php                # Quản lý tin thu mua, thuật toán ghép nối % (Smart Matching)
-│   └── ThongBao.php              # Quản lý lịch sử sự kiện hệ thống
+│   ├── DanhMuc.php                # Xử lý danh mục nông sản, cơ chế chống trùng lặp
+│   ├── SanPham.php                # Xử lý nông sản, bộ lọc sàn, kho hàng, trừ kho
+│   ├── DonHang.php                # Quản lý đơn hàng 3 bước, thông báo chuông, thống kê KPI
+│   └── NhuCau.php                 # Quản lý tin thu mua, thuật toán ghép nối % (Smart Matching)
 │
 ├── controllers/                   # TẦNG ĐIỀU KHIỂN (CONTROLLER)
-│   ├── AuthController.php        # Điều khiển Đăng ký, Đăng nhập, Đổi mật khẩu
-│   ├── SanPhamController.php     # Điều khiển sàn nông sản, xem chi tiết, quản lý kho
-│   ├── DonHangController.php     # Điều khiển giỏ hàng, gửi đơn, đàm phán giá, chốt đơn, hoàn thành
-│   ├── NhuCauController.php      # Điều khiển đăng tin nhu cầu thu mua và xem gợi ý ghép nối %
-│   ├── AdminController.php       # Điều khiển duyệt nông hộ, cấp mật khẩu tạm, quản lý danh mục
-│   └── HoSoController.php        # Điều khiển báo cáo thống kê KPI và cập nhật hồ sơ cá nhân
+│   ├── CongKhaiController.php     # Điều khiển sàn nông sản, xem chi tiết, đăng ký, đăng nhập, đổi MK tạm
+│   ├── NguoiMuaController.php     # Điều khiển giỏ hàng, gửi đơn, tin nhu cầu thu mua, hồ sơ người mua
+│   ├── NongHoController.php       # Điều khiển kho nông sản, form đăng bán (dọn ảnh cũ), ghép nối %, hồ sơ
+│   ├── DonHangController.php      # Điều khiển quy trình đơn hàng 3 bước, báo giá lại, chốt đơn, hoàn thành
+│   └── AdminController.php        # Điều khiển duyệt nông hộ, cấp MK tạm, đổi SĐT, quản lý danh mục
 │
 ├── views/                         # TẦNG GIAO DIỆN (VIEW)
-│   ├── layouts/                  # Header tinh gọn, Footer hotline gọi 1-chạm, Mobile dock
-│   ├── auth/                     # Màn hình đăng nhập, đăng ký bằng SĐT
-│   ├── public/                   # Sàn nông sản trang chủ, chi tiết sản phẩm
-│   ├── nong_ho/                  # Bảng kho nông sản, form đăng bán, tab ghép nối %, báo cáo doanh thu
-│   ├── nguoi_mua/                # Giỏ hàng thu mua, danh sách tin gom hàng, báo cáo chi tiêu
-│   └── admin/                    # Bảng quản trị: duyệt nông hộ, cấp mật khẩu tạm, SĐT gọi 1-chạm
+│   ├── layouts/                   # Header tinh gọn, Footer hotline gọi 1-chạm, Mobile dock
+│   ├── auth/                      # Màn hình đăng nhập, đăng ký bằng SĐT, đổi mật khẩu tạm
+│   ├── public/                    # Sàn nông sản trang chủ, chi tiết sản phẩm
+│   ├── don_hang/                  # Quản lý đơn hàng 3 tab (Chờ báo giá, Đã chốt, Lịch sử)
+│   ├── nong_ho/                   # Bảng kho nông sản, form đăng bán, tab ghép nối %, báo cáo doanh thu
+│   ├── nguoi_mua/                 # Giỏ hàng thu mua, danh sách tin gom hàng, báo cáo chi tiêu
+│   └── admin/                     # Bảng quản trị: duyệt nông hộ, cấp mật khẩu tạm, SĐT gọi 1-chạm
 │
 ├── database/                      # CƠ SỞ DỮ LIỆU
-│   └── nong_ho_db.sql            # File xuất CSDL chuẩn 6 bảng InnoDB kèm sẵn dữ liệu mẫu
+│   └── nong_ho_db.sql             # File xuất CSDL chuẩn 6 bảng InnoDB kèm sẵn dữ liệu mẫu
 │
 ├── assets/                        # TÀI NGUYÊN TĨNH
-│   ├── css/style.css             # CSS toàn hệ thống, Dark Mode, Mobile tabs, Badge SĐT
-│   ├── js/app.js                 # Xử lý AJAX ngầm không giật trang, Back-to-top, Toast thông báo
-│   └── uploads/                  # Nơi lưu trữ ảnh nông sản đã được nén tự động
+│   ├── css/                       # style.css, lucian-theme-toggle.css, lucian-mobile-nav.css, ...
+│   ├── js/                        # app.js, theme-toggle.js, lucian-mobile-nav.js, lucian-liquid-button.js
+│   └── images/products/           # Nơi lưu trữ ảnh nông sản đã được nén tự động
 │
-├── phan_tich.md                   # TÀI LIỆU PHÂN TÍCH CHI TIẾT (Use Case tổng quan, Class Diagram, ERD)
+├── phan_tich_du_an.md             # TÀI LIỆU PHÂN TÍCH CHI TIẾT (Use Case 3 tác nhân, Class Diagram)
+├── so_do_he_thong.html            # SƠ ĐỒ HỆ THỐNG TRỰC QUAN (SVG chuẩn UML 2.5)
 └── README.md                      # TÀI LIỆU HƯỚNG DẪN CÀI ĐẶT & SỬ DỤNG (FILE NÀY)
 ```
 
@@ -118,8 +133,7 @@ nongho-app/
 ## 🛠️ XỬ LÝ SỰ CỐ THƯỜNG GẶP
 
 1. **Lỗi không bật được Apache trong XAMPP (trùng cổng 80):**
-   - Trong XAMPP Control Panel, tại dòng Apache bấm nút **Config** $
-ightarrow$ chọn `httpd.conf`.
+   - Trong XAMPP Control Panel, tại dòng Apache bấm nút **Config** → chọn `httpd.conf`.
    - Tìm dòng `Listen 80` đổi thành `Listen 8080`, lưu lại và bấm **Start** lại.
    - Khi đó, truy cập web qua đường dẫn: `http://localhost:8080/nongho-app/`.
 2. **Lỗi "Không thể kết nối cơ sở dữ liệu...":**

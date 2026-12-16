@@ -19,7 +19,6 @@
   <p>
     <a href="#-thông-tin-đồ-án">Thông tin đồ án</a> ·
     <a href="#-hướng-dẫn-cài-đặt--chạy-dự-án">Hướng dẫn cài đặt</a> ·
-    <a href="#-danh-sách-tài-khoản-mẫu-để-test-ngay-nông-hộ--người-mua">Tài khoản test</a> ·
     <a href="#-cấu-trúc-thư-mục-mã-nguồn-mvc">Cấu trúc MVC</a>
   </p>
 

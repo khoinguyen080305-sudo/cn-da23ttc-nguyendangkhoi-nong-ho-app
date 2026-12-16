@@ -26,7 +26,7 @@
   <br />
 
   <a href="#-hướng-dẫn-cài-đặt--chạy-dự-án">
-    <img src="[assets/images/readme_banner.png](https://github.com/khoinguyen080305-sudo/cn-da23ttc-nguyendangkhoi-nong-ho-app/issues/2#issue-7041256437)" alt="THÔNG VỤ - Kết nối trực tiếp nông hộ và người mua" width="100%" />
+    <img src="https://github.com/user-attachments/assets/e851a4b7-25fa-4812-b09a-7ccbbbb029d3" alt="THÔNG VỤ - Kết nối trực tiếp nông hộ và người mua" width="100%" />
   </a>
 
 </div>

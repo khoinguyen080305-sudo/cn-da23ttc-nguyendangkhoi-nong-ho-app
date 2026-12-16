@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="[assets/images/logo_icon.svg](https://github.com/khoinguyen080305-sudo/cn-da23ttc-nguyendangkhoi-nong-ho-app/issues/1#issue-7041244561)" alt="THÔNG VỤ Logo" width="88" />
+  <img src="https://github.com/user-attachments/assets/fd9468e1-64eb-43ad-b64e-a18db77bc4f4"" alt="THÔNG VỤ Logo" width="88" />
 
   <h1>THÔNG VỤ</h1>
 

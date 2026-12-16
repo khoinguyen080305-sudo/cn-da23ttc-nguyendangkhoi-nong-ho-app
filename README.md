@@ -2,7 +2,7 @@
 
   <img src="assets/images/logo_icon.svg" alt="THÔNG VỤ Logo" width="88" />
 
-  <h1>THÔNG VỤ (nongho-app)</h1>
+  <h1>THÔNG VỤ</h1>
 
   <p>
     Ứng dụng hỗ trợ nông hộ tiếp cận thị trường và tiêu thụ nông sản theo mùa vụ — kết nối 1–1 với người mua và tự động trừ kho khi chốt đơn.
@@ -40,7 +40,7 @@
 - **Mã số sinh viên:** 110123117
 - **Lớp:** DA23TTC
 - **Trường:** Trường Kỹ thuật & Công nghệ – Đại học Trà Vinh
-- **Công nghệ nền tảng:** PHP 8.4.27 thuần theo mô hình kiến trúc MVC, CSDL MariaDB / MySQL (InnoDB 6 bảng), Bootstrap 5.3, JavaScript.
+- **Công nghệ nền tảng:** PHP 8.4.27 thuần theo mô hình kiến trúc MVC, CSDL MariaDB / MySQL, Bootstrap 5.3, JavaScript.
 
 ---
 
@@ -144,4 +144,4 @@ nongho-app/
 
 ---
 
-Chúc bạn có trải nghiệm tuyệt vời khi khám phá và kiểm thử dự án **Nông Hộ App**! 🌿
+Chúc bạn có trải nghiệm tuyệt vời khi khám phá và kiểm thử dự án!

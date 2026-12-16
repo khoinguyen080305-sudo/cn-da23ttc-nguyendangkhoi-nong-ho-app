@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="assets/images/logo_icon.svg" alt="THÔNG VỤ Logo" width="88" />
+  <img src="[assets/images/logo_icon.svg](https://github.com/khoinguyen080305-sudo/cn-da23ttc-nguyendangkhoi-nong-ho-app/issues/1#issue-7041244561)" alt="THÔNG VỤ Logo" width="88" />
 
   <h1>THÔNG VỤ</h1>
 
@@ -26,7 +26,7 @@
   <br />
 
   <a href="#-hướng-dẫn-cài-đặt--chạy-dự-án">
-    <img src="assets/images/readme_banner.png" alt="THÔNG VỤ - Kết nối trực tiếp nông hộ và người mua" width="100%" />
+    <img src="[assets/images/readme_banner.png](https://github.com/khoinguyen080305-sudo/cn-da23ttc-nguyendangkhoi-nong-ho-app/issues/2#issue-7041256437)" alt="THÔNG VỤ - Kết nối trực tiếp nông hộ và người mua" width="100%" />
   </a>
 
 </div>

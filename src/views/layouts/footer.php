@@ -17,9 +17,9 @@
 
             <!-- 3. HOTLINE GỌN GÀNG DẠNG VIÊN THUỐC -->
             <div class="d-flex align-items-center gap-2">
-                <a href="#" class="nh-simple-hotline text-decoration-none" title="Tổng đài hỗ trợ nông hộ &amp; thương lái">
-                    <i class="bi bi-telephone-fill text-success"></i>
-                    <span>Hotline: <strong class="text-dark">0900.000.001</strong></span>
+                <a href="tel:0900000001" class="nh-simple-hotline text-decoration-none" title="Gọi tổng đài hỗ trợ nông hộ &amp; thương lái">
+                    <i class="bi bi-telephone-fill text-success me-1" style="font-size: 0.8rem;"></i>
+                    <span>Số hỗ trợ: <strong class="text-dark">0900.000.001</strong></span>
                 </a>
             </div>
         </div>
@@ -57,29 +57,39 @@ $soChoDuyetMobile = so_nong_ho_cho_duyet();
         </li>
 
         <?php if (co_vai_tro('admin')): ?>
-            <!-- 2. TÀI KHOẢN QUẢN TRỊ VIÊN (ADMIN) -->
-            <?php $isActiveAdmin = ($trangHienTai === 'admin_tong_quan'); ?>
+            <!-- 2. TÀI KHOẢN QUẢN TRỊ VIÊN (ADMIN - CHIA 3 TRANG ĐỘC LẬP) -->
+            <?php
+            $mucAdmin = $_GET['muc'] ?? '';
+            if (!in_array($mucAdmin, ['duyet_tai_khoan', 'thanh_vien', 'danh_muc'], true)) {
+                $mucAdmin = (!empty($_GET['tu_khoa']) || !empty($_GET['vai_tro']) || !empty($_GET['trang_thai']))
+                    ? 'thanh_vien'
+                    : 'duyet_tai_khoan';
+            }
+            $isActiveAdminDuyet = ($trangHienTai === 'admin_tong_quan' && $mucAdmin === 'duyet_tai_khoan');
+            $isActiveAdminThanhVien = ($trangHienTai === 'admin_tong_quan' && $mucAdmin === 'thanh_vien');
+            $isActiveAdminDanhMuc = ($trangHienTai === 'admin_tong_quan' && $mucAdmin === 'danh_muc');
+            ?>
             <li role="none">
-                <a class="u041-tab" href="index.php?trang=admin_tong_quan" role="tab" aria-selected="<?= $isActiveAdmin ? 'true' : 'false' ?>" tabindex="<?= $isActiveAdmin ? '0' : '-1' ?>" title="Quản trị tổng quan">
+                <a class="u041-tab" href="index.php?trang=admin_tong_quan&muc=duyet_tai_khoan" role="tab" aria-selected="<?= $isActiveAdminDuyet ? 'true' : 'false' ?>" tabindex="<?= $isActiveAdminDuyet ? '0' : '-1' ?>" title="Duyệt tài khoản nông hộ">
                     <span class="u041-ic" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-4.5 4.5"/><path d="M8 12a4 4 0 0 1 8 0"/></svg>
+                        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
                     </span>
                     <?php if ($soChoDuyetMobile > 0): ?>
                         <em class="u041-bd" aria-label="<?= $soChoDuyetMobile ?> hồ sơ chờ duyệt"><?= $soChoDuyetMobile ?></em>
                     <?php endif; ?>
-                    <span class="u041-lab">Quản trị</span>
+                    <span class="u041-lab">Duyệt TK</span>
                 </a>
             </li>
             <li role="none">
-                <a class="u041-tab" href="index.php?trang=admin_tong_quan#khoiThanhVien" role="tab" aria-selected="false" tabindex="-1" title="Quản lý thành viên">
+                <a class="u041-tab" href="index.php?trang=admin_tong_quan&muc=thanh_vien" role="tab" aria-selected="<?= $isActiveAdminThanhVien ? 'true' : 'false' ?>" tabindex="<?= $isActiveAdminThanhVien ? '0' : '-1' ?>" title="Quản lý tài khoản">
                     <span class="u041-ic" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     </span>
-                    <span class="u041-lab">Thành viên</span>
+                    <span class="u041-lab">Tài khoản</span>
                 </a>
             </li>
             <li role="none">
-                <a class="u041-tab" href="index.php?trang=admin_tong_quan#khoiDanhMuc" role="tab" aria-selected="false" tabindex="-1" title="Quản lý danh mục">
+                <a class="u041-tab" href="index.php?trang=admin_tong_quan&muc=danh_muc" role="tab" aria-selected="<?= $isActiveAdminDanhMuc ? 'true' : 'false' ?>" tabindex="<?= $isActiveAdminDanhMuc ? '0' : '-1' ?>" title="Quản lý danh mục">
                     <span class="u041-ic" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
                     </span>
@@ -100,11 +110,11 @@ $soChoDuyetMobile = so_nong_ho_cho_duyet();
             </li>
             <?php $isActiveGhepNoi = ($trangHienTai === 'nong_ho_nhu_cau'); ?>
             <li role="none">
-                <a class="u041-tab" href="index.php?trang=nong_ho_nhu_cau" role="tab" aria-selected="<?= $isActiveGhepNoi ? 'true' : 'false' ?>" tabindex="<?= $isActiveGhepNoi ? '0' : '-1' ?>" title="Ghép nối nhu cầu thị trường">
+                <a class="u041-tab" href="index.php?trang=nong_ho_nhu_cau" role="tab" aria-selected="<?= $isActiveGhepNoi ? 'true' : 'false' ?>" tabindex="<?= $isActiveGhepNoi ? '0' : '-1' ?>" title="Tìm khách đang cần mua">
                     <span class="u041-ic" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                     </span>
-                    <span class="u041-lab">Ghép nối</span>
+                    <span class="u041-lab">Khách cần</span>
                 </a>
             </li>
             <?php $isActiveDonHang = ($trangHienTai === 'don_hang'); ?>
@@ -178,10 +188,15 @@ $soChoDuyetMobile = so_nong_ho_cho_duyet();
 </nav>
 <?php endif; ?>
 
+<!-- NÚT NỔI CUỘN LÊN ĐẦU TRANG THÔNG MINH (1-CHẠM TRƯỢT MƯỢT LÊN ĐẦU TRANG) -->
+<button type="button" id="nhBtnBackToTop" class="nh-btn-back-to-top" aria-label="Cuộn lên đầu trang" title="Lên đầu trang">
+    <i class="bi bi-chevron-up"></i>
+</button>
+
 <!-- BOOTSTRAP 5.3 BUNDLE JS & APP.JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/app.js?v=<?= file_exists(dirname(__DIR__, 2) . '/assets/js/app.js') ? filemtime(dirname(__DIR__, 2) . '/assets/js/app.js') : 1 ?>"></script>
-<script src="assets/js/theme-toggle.js"></script>
+<script src="assets/js/theme-toggle.js?v=<?= file_exists(dirname(__DIR__, 2) . '/assets/js/theme-toggle.js') ? filemtime(dirname(__DIR__, 2) . '/assets/js/theme-toggle.js') : 1 ?>"></script>
 <script src="assets/js/lucian-mobile-nav.js?v=<?= file_exists(dirname(__DIR__, 2) . '/assets/js/lucian-mobile-nav.js') ? filemtime(dirname(__DIR__, 2) . '/assets/js/lucian-mobile-nav.js') : 1 ?>"></script>
 
 <?php 
@@ -189,6 +204,7 @@ $thongBaoHeThong = lay_thong_bao();
 if ($thongBaoHeThong): 
 ?>
 <!-- TỰ ĐỘNG BẬT THÔNG BÁO SAU CÁC THAO TÁC (TẠO, XÓA, CẬP NHẬT) -->
+<script type="application/json" id="nhToastPayload"><?= json_encode($thongBaoHeThong, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     if (typeof hienThiToast === 'function') {

@@ -1,6 +1,6 @@
 /* Lucian UX/UI Prompt #001 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#001 */
 /**
- * Controller cho Lucian UX/UI #001 Liquid Glass Button
+ * Xử lý hiệu ứng nút bấm gửi form (đăng nhập, đăng ký, đổi mật khẩu)
  * Tích hợp cho Form Đăng Ký, Form Đăng Nhập và Form Đổi Mật Khẩu
  */
 (function () {
@@ -88,33 +88,26 @@
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
       })
       .then(function (res) {
-        return res.text().then(function (html) {
-          return { ok: res.ok, redirected: res.redirected, url: res.url, html: html };
+        var contentType = (res.headers.get('content-type') || '').toLowerCase();
+        return res.text().then(function (bodyText) {
+          return {
+            ok: res.ok,
+            status: res.status,
+            redirected: res.redirected,
+            url: res.url,
+            contentType: contentType,
+            bodyText: bodyText
+          };
         });
       })
       .then(function (result) {
-        var parser = new DOMParser();
-        var doc = parser.parseFromString(result.html, 'text/html');
-        var errAlert = doc.querySelector('.alert.alert-danger');
-
-        // Điều kiện kiểm tra lỗi
-        var hasError = false;
-        if (formType === 'register') {
-          hasError = errAlert && !result.redirected && !result.url.includes('dang_nhap');
-        } else if (formType === 'login') {
-          hasError = errAlert && !result.redirected && result.url.includes('dang_nhap');
-        } else if (formType === 'change_password') {
-          hasError = errAlert && !result.redirected && result.url.includes('doi_mk_tam');
-        }
-
-        if (hasError && errAlert) {
+        var hienThiLoiForm = function (tieuDe, errMsg) {
           setTimeout(function () {
             root.dataset.state = 'idle';
             btn.removeAttribute('aria-busy');
             if (live) live.textContent = '';
-            var errMsg = errAlert.textContent.trim();
             if (typeof hienThiToast === 'function') {
-              hienThiToast('error', 'Thao tác thất bại', errMsg);
+              hienThiToast('error', tieuDe, errMsg);
             }
             var localErr = form.parentElement.querySelector('.alert.alert-danger');
             if (localErr) {
@@ -125,34 +118,86 @@
               var alertDiv = document.createElement('div');
               alertDiv.className = 'alert alert-danger py-2 px-3 rounded-3 fs-6 mb-3 text-center border-0 d-flex align-items-center justify-content-center gap-1.5';
               alertDiv.style.cssText = 'background: #fef2f2; color: #dc2626;';
-              alertDiv.innerHTML = '<i class="bi bi-exclamation-circle-fill flex-shrink-0"></i><span class="small fw-semibold">' + errMsg + '</span>';
+              var iconEl = document.createElement('i');
+              iconEl.className = 'bi bi-exclamation-circle-fill flex-shrink-0';
+              var msgSpan = document.createElement('span');
+              msgSpan.className = 'small fw-semibold';
+              msgSpan.textContent = errMsg;
+              alertDiv.appendChild(iconEl);
+              alertDiv.appendChild(msgSpan);
               form.parentNode.insertBefore(alertDiv, form);
             }
-          }, 600);
-        } else {
-          // Thành công! Kích hoạt hiệu ứng mở rộng checkmark (State: ok)
-          setTimeout(function () {
-            root.dataset.state = 'ok';
-            btn.removeAttribute('aria-busy');
-            var successText = 'Thành công';
-            if (formType === 'register') successText = 'Đăng ký thành công';
-            else if (formType === 'login') successText = 'Đăng nhập thành công';
-            else if (formType === 'change_password') successText = 'Đổi mật khẩu thành công';
-            if (live) live.textContent = successText;
+          }, 450);
+        };
 
-            // Sau 1.1s, chuyển hướng sang trang đích
-            setTimeout(function () {
-              if (formType === 'register') {
-                window.location.href = 'index.php?trang=dang_nhap';
-              } else {
-                window.location.href = result.url || 'index.php';
-              }
-            }, 1100);
-          }, 700);
+        // 1. Xử lý lỗi HTTP / JSON (bao gồm 403 hết hạn CSRF)
+        if (!result.ok || result.contentType.indexOf('application/json') !== -1) {
+          var errMsgJson = 'Phiên làm việc đã hết hạn hoặc có lỗi xảy ra. Vui lòng tải lại trang rồi thử lại.';
+          try {
+            var parsedJson = JSON.parse(result.bodyText || '{}');
+            if (parsedJson && (parsedJson.message || parsedJson.thong_bao)) {
+              errMsgJson = parsedJson.message || parsedJson.thong_bao;
+            }
+            if (parsedJson && parsedJson.success === true) {
+              errMsgJson = '';
+            }
+          } catch (e) {}
+
+          if (!result.ok || errMsgJson !== '') {
+            var titleErr = result.status === 403 ? 'Phiên làm việc hết hạn' : 'Thao tác thất bại';
+            hienThiLoiForm(titleErr, errMsgJson);
+            return;
+          }
         }
+
+        // 2. Đọc HTML server trả về để bắt lỗi nhập liệu hoặc lấy thông báo thành công
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(result.bodyText || '', 'text/html');
+        var errAlert = doc.querySelector('.alert.alert-danger');
+
+        var hasError = false;
+        if (formType === 'register') {
+          hasError = !!(errAlert && !result.redirected && !result.url.includes('dang_nhap'));
+        } else if (formType === 'login') {
+          hasError = !!(errAlert && !result.redirected && result.url.includes('dang_nhap'));
+        } else if (formType === 'change_password') {
+          hasError = !!(errAlert && !result.redirected && result.url.includes('doi_mk_tam'));
+        }
+
+        if (hasError && errAlert) {
+          hienThiLoiForm('Thao tác thất bại', errAlert.textContent.trim());
+          return;
+        }
+
+        // 3. Thành công: lưu tạm thông báo vào sessionStorage để hiện sau khi chuyển trang
+        var toastPayloadEl = doc.getElementById('nhToastPayload');
+        if (toastPayloadEl && toastPayloadEl.textContent) {
+          try {
+            sessionStorage.setItem('nh_pending_toast', toastPayloadEl.textContent.trim());
+          } catch (e) {}
+        }
+
+        setTimeout(function () {
+          root.dataset.state = 'ok';
+          btn.removeAttribute('aria-busy');
+          var successText = 'Thành công';
+          if (formType === 'register') successText = 'Đăng ký thành công';
+          else if (formType === 'login') successText = 'Đăng nhập thành công';
+          else if (formType === 'change_password') successText = 'Đổi mật khẩu thành công';
+          if (live) live.textContent = successText;
+
+          // Sau 1.1s, chuyển hướng sang trang đích
+          setTimeout(function () {
+            if (formType === 'register') {
+              window.location.href = result.redirected && result.url ? result.url : 'index.php?trang=dang_nhap';
+            } else {
+              window.location.href = result.url || 'index.php';
+            }
+          }, 1100);
+        }, 700);
       })
       .catch(function () {
-        // Fallback: nếu lỗi mạng, submit form bình thường
+        // Dự phòng: nếu lỗi mạng thì gửi form theo cách thông thường
         form.submit();
       });
     });

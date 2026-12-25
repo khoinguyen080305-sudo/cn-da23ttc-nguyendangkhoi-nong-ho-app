@@ -40,7 +40,7 @@ class NongHoController {
 
         // Nông hộ chưa được duyệt thì không được thêm sản phẩm
         if ($nguoiDung['trang_thai'] === 'cho_duyet') {
-            dat_thong_bao('warning', 'Hồ sơ chờ duyệt', 'Hồ sơ của bạn đang chờ Admin phê duyệt. Bạn chưa thể đăng bán nông sản vào lúc này.');
+            dat_thong_bao('warning', 'Tài khoản chờ duyệt', 'Tài khoản của bạn đang chờ quản lý duyệt. Bạn chưa thể đăng bán nông sản vào lúc này.');
             chuyen_huong('index.php?trang=nong_ho_san_pham');
         }
 
@@ -59,10 +59,11 @@ class NongHoController {
 
         // Xử lý gửi form
         if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+            kiem_tra_csrf();
             $maDanhMuc       = (int)($_POST['ma_danh_muc'] ?? 0);
             $tenDanhMucMoi   = lam_sach($_POST['ten_danh_muc_moi'] ?? '');
 
-            // Nếu nông dân chọn "+ Thêm ngành nông sản mới..." hoặc có nhập tên ngành mới
+            // Nếu nông dân chọn "+ Thêm danh mục mới..." hoặc có nhập tên danh mục mới
             if ($maDanhMuc === -1 || (!empty($tenDanhMucMoi) && $maDanhMuc <= 0)) {
                 if (!empty($tenDanhMucMoi)) {
                     $maDanhMuc = $this->modelDanhMuc->layHoacThemMoi($tenDanhMucMoi);
@@ -70,7 +71,9 @@ class NongHoController {
             }
 
             $ten             = lam_sach($_POST['ten'] ?? '');
-            $sanLuong        = (float)($_POST['san_luong'] ?? 0);
+            $sanLuongRaw     = trim((string)($_POST['san_luong'] ?? ''));
+            $sanLuongHopLe   = ($sanLuongRaw !== '' && is_numeric($sanLuongRaw));
+            $sanLuong        = $sanLuongHopLe ? (float)$sanLuongRaw : -1;
             $donViSanLuong   = lam_sach($_POST['don_vi_san_luong'] ?? 'kg');
             
             // Giá bán: Cho phép rỗng nếu tick "Liên hệ báo giá"
@@ -81,6 +84,10 @@ class NongHoController {
             $tinhTrang       = lam_sach($_POST['tinh_trang'] ?? 'con_hang');
             if (!array_key_exists($tinhTrang, TINH_TRANG_SP)) {
                 $tinhTrang = 'con_hang';
+            }
+            // Nếu sản lượng kho bằng 0 hoặc nhỏ hơn -> Tự động đánh dấu Tạm hết hàng
+            if ($sanLuong <= 0) {
+                $tinhTrang = 'het_hang';
             }
             $ngayThuHoach    = ($tinhTrang === 'sap_thu_hoach' && !empty($_POST['ngay_thu_hoach'])) ? $_POST['ngay_thu_hoach'] : null;
             
@@ -132,28 +139,37 @@ class NongHoController {
                 } else {
                     foreach ($filesData as $idx => $tep) {
                         if ($tep['error'] === UPLOAD_ERR_OK) {
-                            $duoiTep = strtolower(pathinfo($tep['name'], PATHINFO_EXTENSION));
-                            if (!in_array($duoiTep, $cacDuoiChoPhep)) {
-                                $loi = 'Tệp "' . htmlspecialchars($tep['name']) . '" không đúng định dạng. Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.';
+                            $tenTepGoc = basename((string) $tep['name']);
+                            $duoiTep = strtolower(pathinfo($tenTepGoc, PATHINFO_EXTENSION));
+                            if (!in_array($duoiTep, $cacDuoiChoPhep, true)) {
+                                $loi = 'Tệp "' . $tenTepGoc . '" chưa phải là ảnh chụp. Bạn vui lòng chọn lại ảnh từ điện thoại nhé.';
                                 break;
                             }
                             if ($tep['size'] > $maxSizeBytes) {
-                                $loi = 'Tệp "' . htmlspecialchars($tep['name']) . '" quá lớn (vượt quá dung lượng 5MB).';
+                                $loi = 'Ảnh "' . $tenTepGoc . '" quá nặng (trên 5MB), bạn chọn ảnh nhẹ hơn nhé.';
+                                break;
+                            }
+
+                            $thongTinAnh = @getimagesize($tep['tmp_name']);
+                            $loaiAnhHopLe = $thongTinAnh && in_array($thongTinAnh[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true);
+                            if (!$loaiAnhHopLe) {
+                                $loi = 'Tệp "' . $tenTepGoc . '" chưa phải là ảnh chụp. Bạn vui lòng chọn lại ảnh từ điện thoại nhé.';
                                 break;
                             }
 
                             // Đặt tên tệp duy nhất, an toàn
-                            $tenFileMoi = 'sp_' . $nguoiDung['ma_nguoi_dung'] . '_' . time() . '_' . ($idx + 1) . '_' . substr(md5(uniqid()), 0, 4) . '.' . $duoiTep;
+                            $tenFileMoi = 'sp_' . $nguoiDung['ma_nguoi_dung'] . '_' . time() . '_' . ($idx + 1) . '_' . bin2hex(random_bytes(4)) . '.' . $duoiTep;
                             $duongDanDich = $thuMucLuu . $tenFileMoi;
 
                             if (move_uploaded_file($tep['tmp_name'], $duongDanDich)) {
                                 $anhMoiArr[] = $tenFileMoi;
                             } else {
-                                $loi = 'Không thể lưu tệp ảnh "' . htmlspecialchars($tep['name']) . '" lên máy chủ. Vui lòng thử lại.';
+                                $loi = 'Không gửi được ảnh "' . $tenTepGoc . '" lên. Bạn thử chọn lại ảnh nhé.';
                                 break;
                             }
                         } elseif ($tep['error'] !== UPLOAD_ERR_NO_FILE) {
-                            $loi = 'Tải ảnh "' . htmlspecialchars($tep['name']) . '" thất bại (Mã lỗi: ' . $tep['error'] . ').';
+                            $tenTepGoc = basename((string) ($tep['name'] ?? ''));
+                            $loi = 'Không tải được ảnh "' . $tenTepGoc . '" lên. Bạn thử chọn lại nhé.';
                             break;
                         }
                     }
@@ -168,12 +184,16 @@ class NongHoController {
                 $anhMoiArr = [];
             }
 
-            if (empty($ten) || $maDanhMuc <= 0 || $sanLuong <= 0) {
+            if (empty($ten) || $maDanhMuc <= 0 || !$sanLuongHopLe || $sanLuong < 0) {
                 if ($maDanhMuc <= 0) {
-                    $loi = 'Vui lòng chọn hoặc nhập tên ngành nông sản.';
+                    $loi = 'Vui lòng chọn hoặc nhập tên danh mục nông sản.';
                 } else {
-                    $loi = 'Vui lòng nhập đầy đủ tên nông sản, ngành nông sản và sản lượng sẵn có trong kho.';
+                    $loi = 'Vui lòng nhập đầy đủ tên nông sản, danh mục nông sản và sản lượng hợp lệ (từ 0 trở lên).';
                 }
+            } elseif (!array_key_exists($donViSanLuong, DON_VI) || !array_key_exists($donViGia, DON_VI)) {
+                $loi = 'Đơn vị tính kho hoặc đơn vị tính giá không hợp lệ.';
+            } elseif (!co_the_quy_doi_don_vi($donViSanLuong, $donViGia)) {
+                $loi = "Đơn vị sản lượng kho ('{$donViSanLuong}') và đơn vị tính giá ('{$donViGia}') không cùng nhóm quy đổi. Vui lòng chọn cùng nhóm (tấn/kg/nửa ký hoặc trái/chục) hoặc chọn giống nhau.";
             }
 
             if (empty($loi)) {
@@ -215,16 +235,30 @@ class NongHoController {
     }
 
     /**
-     * Ẩn / Hiện sản phẩm
+     * Ẩn / Hiện sản phẩm (hỗ trợ AJAX không tải lại trang)
      */
     public function anHienSanPham() {
         yeu_cau_vai_tro('nong_ho');
+        kiem_tra_csrf();
         $nguoiDung   = nguoi_dung_hien_tai();
-        $id          = (int)($_GET['id'] ?? 0);
-        $trangThaiAn = (int)($_GET['an'] ?? 1);
+        $id          = (int)($_POST['id'] ?? ($_GET['id'] ?? 0));
+        $trangThaiAn = (int)($_POST['an'] ?? ($_GET['an'] ?? 1));
+        $laAjax      = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+                       || (($_POST['ajax'] ?? '') === '1');
 
-        $this->modelSanPham->anHien($id, $nguoiDung['ma_nguoi_dung'], $trangThaiAn);
+        $ketQua   = $this->modelSanPham->anHien($id, $nguoiDung['ma_nguoi_dung'], $trangThaiAn);
         $thongBao = ($trangThaiAn == 1) ? 'Đã ẩn nông sản khỏi sàn công khai.' : 'Đã hiện nông sản trở lại sàn.';
+
+        if ($laAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'success' => (bool)$ketQua,
+                'an' => $trangThaiAn,
+                'message' => $ketQua ? $thongBao : 'Không thể cập nhật trạng thái hiển thị.'
+            ], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+
         dat_thong_bao('info', 'Trạng thái hiển thị', $thongBao);
         chuyen_huong('index.php?trang=nong_ho_san_pham');
     }
@@ -252,25 +286,46 @@ class NongHoController {
         yeu_cau_vai_tro('nong_ho');
         $nguoiDung = nguoi_dung_hien_tai();
         $loi = '';
+        $loiMatKhau = '';
 
         if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-            $hoTen  = lam_sach($_POST['ho_ten'] ?? '');
-            $tinh   = lam_sach($_POST['tinh'] ?? '');
-            $diaChi = lam_sach($_POST['dia_chi'] ?? '');
+            kiem_tra_csrf();
+            $hanhDong = $_POST['hanh_dong'] ?? 'cap_nhat_ho_so';
 
-            if (empty($hoTen) || empty($tinh) || empty($diaChi)) {
-                $loi = 'Vui lòng điền đầy đủ tên nhà vườn/hợp tác xã, tỉnh thành và địa chỉ vườn.';
-            } else {
-                if ($this->modelNguoiDung->capNhatHoSo($nguoiDung['ma_nguoi_dung'], $hoTen, $tinh, $diaChi)) {
-                    // Cập nhật lại session người dùng
-                    $_SESSION['nguoi_dung']['ho_ten']  = $hoTen;
-                    $_SESSION['nguoi_dung']['tinh']    = $tinh;
-                    $_SESSION['nguoi_dung']['dia_chi'] = $diaChi;
-
-                    dat_thong_bao('success', 'Thành công', 'Hồ sơ nhà vườn của bạn đã được cập nhật thành công.');
+            if ($hanhDong === 'doi_mat_khau') {
+                $kqDoiMk = $this->modelNguoiDung->doiMatKhauChuDong(
+                    $nguoiDung['ma_nguoi_dung'],
+                    trim($_POST['mat_khau_cu'] ?? ''),
+                    trim($_POST['mat_khau_moi'] ?? ''),
+                    trim($_POST['xac_nhan_mat_khau'] ?? '')
+                );
+                if ($kqDoiMk['thanh_cong']) {
+                    dat_thong_bao('success', 'Thành công', $kqDoiMk['thong_bao']);
                     chuyen_huong('index.php?trang=nong_ho_ho_so&tab=thong_tin');
                 } else {
-                    $loi = 'Không thể cập nhật hồ sơ vào cơ sở dữ liệu. Vui lòng thử lại.';
+                    $loiMatKhau = $kqDoiMk['thong_bao'];
+                }
+            } else {
+                $hoTen    = lam_sach($_POST['ho_ten'] ?? '');
+                $tinh     = lam_sach($_POST['tinh'] ?? '');
+                $phuongXa = lam_sach($_POST['phuong_xa'] ?? '');
+                $diaChi   = lam_sach($_POST['dia_chi'] ?? '');
+
+                if (empty($hoTen) || empty($tinh) || empty($phuongXa) || empty($diaChi)) {
+                    $loi = 'Vui lòng điền đầy đủ tên nhà vườn/hợp tác xã, Tỉnh/TP, Phường/Xã và địa chỉ vườn chi tiết.';
+                } else {
+                    if ($this->modelNguoiDung->capNhatHoSo($nguoiDung['ma_nguoi_dung'], $hoTen, $tinh, $diaChi, $phuongXa)) {
+                        // Cập nhật lại session người dùng
+                        $_SESSION['nguoi_dung']['ho_ten']    = $hoTen;
+                        $_SESSION['nguoi_dung']['tinh']      = $tinh;
+                        $_SESSION['nguoi_dung']['phuong_xa'] = $phuongXa;
+                        $_SESSION['nguoi_dung']['dia_chi']   = $diaChi;
+
+                        dat_thong_bao('success', 'Thành công', 'Hồ sơ nhà vườn của bạn đã được cập nhật thành công.');
+                        chuyen_huong('index.php?trang=nong_ho_ho_so&tab=thong_tin');
+                    } else {
+                        $loi = 'Không thể cập nhật hồ sơ vào cơ sở dữ liệu. Vui lòng thử lại.';
+                    }
                 }
             }
         }

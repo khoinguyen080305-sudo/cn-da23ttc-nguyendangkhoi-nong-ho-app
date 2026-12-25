@@ -6,10 +6,15 @@ $dsSanPham = $dsSanPham ?? [];
 require_once __DIR__ . '/../layouts/header.php';
 $nguoiDung = nguoi_dung_hien_tai();
 $soDangBan = 0;
+$soHetHang = 0;
 $soDangAn = 0;
 foreach ($dsSanPham as $spItem) {
+    $ttCheck = dinh_dang_tinh_trang_sp($spItem['tinh_trang'] ?? null, $spItem['ngay_thu_hoach'] ?? null, $spItem['san_luong']);
+    $spHetHang = (($ttCheck['tinh_trang_hien_tai'] ?? '') === 'het_hang');
     if ($spItem['an'] == 1) {
         $soDangAn++;
+    } elseif ($spHetHang) {
+        $soHetHang++;
     } else {
         $soDangBan++;
     }
@@ -20,9 +25,9 @@ foreach ($dsSanPham as $spItem) {
     <!-- 1. TIÊU ĐỀ & NÚT THÊM MỚI (ĐỒNG BỘ 1 HÀNG TRỰC QUAN TRÊN CẢ MOBILE & DESKTOP) -->
     <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
         <div class="d-flex align-items-center gap-2 min-w-0">
-            <h4 class="fw-bold mb-0 text-truncate" style="letter-spacing: -0.3px; font-size: calc(1.05rem + 0.35vw);">
-                <i class="bi bi-boxes text-success me-1.5"></i>Nông Sản Của Bạn
-            </h4>
+            <h1 class="h4 nh-page-title mb-0 text-truncate" style="font-size: calc(1.05rem + 0.35vw);">
+                Nông Sản Của Bạn
+            </h1>
             <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill fw-semibold px-2 py-0.5 fs-7">
                 <?= count($dsSanPham) ?>
             </span>
@@ -31,13 +36,12 @@ foreach ($dsSanPham as $spItem) {
             <?php if (($nguoiDung['trang_thai'] ?? '') === 'cho_duyet'): ?>
                 <button type="button" class="btn btn-secondary disabled rounded-pill px-3 py-1.5 fw-semibold small text-nowrap"
                     title="Đang chờ duyệt tài khoản">
-                    <i class="bi bi-hourglass-split me-1"></i>Chờ duyệt
+                    Chờ duyệt
                 </button>
             <?php else: ?>
                 <a href="index.php?trang=nong_ho_form_san_pham"
                     class="btn btn-clean px-3 py-1.5 fw-bold rounded-pill shadow-sm d-inline-flex align-items-center gap-1.5 text-nowrap"
                     style="font-size: 0.88rem;">
-                    <i class="bi bi-plus-lg fs-6"></i>
                     <span>Đăng Bán</span>
                 </a>
             <?php endif; ?>
@@ -45,13 +49,9 @@ foreach ($dsSanPham as $spItem) {
     </div>
 
     <?php if (empty($dsSanPham)): ?>
-        <div class="bg-white rounded-4 border shadow-sm p-5 text-center my-4">
-            <div class="rounded-circle bg-success-subtle d-inline-flex align-items-center justify-content-center mb-3"
-                style="width: 80px; height: 80px;">
-                <i class="bi bi-tree text-success fs-1"></i>
-            </div>
-            <h4 class="fw-bold text-dark mb-2">Vườn của bạn chưa có nông sản nào</h4>
-            <p class="text-muted mb-4 fs-6" style="max-width: 460px; margin: 0 auto;">
+        <div class="bg-white rounded-4 border shadow-sm py-4 px-3 text-center my-4">
+            <div class="fw-bold text-dark fs-6 mb-1">Vườn của bạn chưa có nông sản nào</div>
+            <p class="text-muted small mb-3" style="max-width: 460px; margin: 0 auto;">
                 Hãy đăng bán các mặt hàng đang có trong vườn để các thương lái, vựa thu mua và nhà phân phối có thể liên hệ
                 đặt hàng.
             </p>
@@ -61,7 +61,7 @@ foreach ($dsSanPham as $spItem) {
         <!-- 2. BỘ CÔNG CỤ ĐIỀU HƯỚNG: SEGMENTED TABS LỌC + TÌM KIẾM + CHUYỂN CHẾ ĐỘ XEM -->
         <div class="nh-sp-toolbar rounded-4 border shadow-sm p-2 p-sm-2.5 mb-3.5">
             <div class="row g-2 align-items-center">
-                <!-- TABS LỌC TRẠNG THÁI (SEGMENTED CONTROL CHUẨN UX) -->
+                <!-- Thanh lọc sản phẩm theo trạng thái (Tất cả, Đang bán, Tạm hết hàng, Đang ẩn) -->
                 <div class="col-12 col-md-auto">
                     <div class="nh-sp-filter-track" id="filterStatusGroup">
                         <button type="button" class="nh-filter-btn active"
@@ -75,6 +75,11 @@ foreach ($dsSanPham as $spItem) {
                             <span class="nh-filter-num"><?= $soDangBan ?></span>
                         </button>
                         <button type="button" class="nh-filter-btn"
+                            data-filter="het_hang" onclick="locTheoTrangThai('het_hang')">
+                            <span>Tạm hết hàng</span>
+                            <span class="nh-filter-num"><?= $soHetHang ?></span>
+                        </button>
+                        <button type="button" class="nh-filter-btn"
                             data-filter="dang_an" onclick="locTheoTrangThai('dang_an')">
                             <span>Đang ẩn</span>
                             <span class="nh-filter-num"><?= $soDangAn ?></span>
@@ -82,28 +87,13 @@ foreach ($dsSanPham as $spItem) {
                     </div>
                 </div>
 
-                <!-- Ô TÌM KIẾM VÀ CHUYỂN CHẾ ĐỘ HIỂN THỊ (GRID / TABLE) -->
-                <div class="col-12 col-md d-flex align-items-center justify-content-md-end gap-2">
-                    <div class="input-group input-group-sm flex-grow-1 nh-search-input-group">
-                        <span class="input-group-text bg-light border-end-0 rounded-start-pill ps-3 text-muted">
-                            <i class="bi bi-search"></i>
-                        </span>
+                <!-- Ô TÌM KIẾM -->
+                <div class="col-12 col-md d-flex align-items-center justify-content-md-end">
+                    <div class="position-relative flex-grow-1 nh-search-input-group">
                         <input type="text" id="nhInputTimKiem"
-                            class="form-control bg-light border-start-0 rounded-end-pill pe-3"
-                            placeholder="Tìm tên, danh mục, mã SP..." oninput="xuLyTimKiem()">
-                    </div>
-
-                    <!-- CHUYỂN CHẾ ĐỘ XEM TRÊN TABLET & DESKTOP -->
-                    <div class="d-none d-md-inline-flex btn-group btn-group-sm p-0.5 bg-light rounded-pill border"
-                        role="group">
-                        <button type="button" class="btn btn-sm rounded-pill fw-bold px-2.5 py-1 btn-success text-white"
-                            id="btnCheDoGrid" onclick="chuyenCheDoXem('grid')" title="Hiển thị dạng thẻ hình ảnh">
-                            <i class="bi bi-grid-fill me-1"></i>Thẻ
-                        </button>
-                        <button type="button" class="btn btn-sm rounded-pill fw-bold px-2.5 py-1 btn-light text-muted"
-                            id="btnCheDoTable" onclick="chuyenCheDoXem('table')" title="Hiển thị dạng bảng chi tiết">
-                            <i class="bi bi-table me-1"></i>Bảng
-                        </button>
+                            class="form-control form-control-sm bg-light pe-3"
+                            style="padding-left: 16px; border-radius: 15px;"
+                            placeholder="Tìm tên nông sản, danh mục..." oninput="xuLyTimKiem()">
                     </div>
                 </div>
             </div>
@@ -117,10 +107,14 @@ foreach ($dsSanPham as $spItem) {
                 $khoTM = tach_kho_thong_minh($sp['san_luong'], $sp['don_vi_san_luong']);
                 $dsCnItem = dinh_dang_chung_nhan($sp['chung_nhan'] ?? '');
                 $laDangAn = ($sp['an'] == 1);
-                $trangThaiFilter = $laDangAn ? 'dang_an' : 'dang_ban';
+                $ttNongHo = dinh_dang_tinh_trang_sp($sp['tinh_trang'] ?? null, $sp['ngay_thu_hoach'] ?? null, $sp['san_luong']);
+                $laHetHang = (($ttNongHo['tinh_trang_hien_tai'] ?? '') === 'het_hang');
+                $trangThaiFilter = $laDangAn ? 'dang_an' : ($laHetHang ? 'het_hang' : 'dang_ban');
                 $tuKhoaSearch = mb_strtolower($sp['ten'] . ' ' . $sp['ten_danh_muc'] . ' sp-' . $sp['ma_san_pham'] . ' ' . ($sp['chung_nhan'] ?? ''));
                 ?>
-                <div class="col nh-item-san-pham" data-trangthai="<?= $trangThaiFilter ?>"
+                <div class="col nh-item-san-pham" data-sp-id="<?= (int) $sp['ma_san_pham'] ?>"
+                    data-trangthai="<?= $trangThaiFilter ?>"
+                    data-het-hang="<?= $laHetHang ? '1' : '0' ?>"
                     data-search="<?= htmlspecialchars($tuKhoaSearch) ?>">
                     <div
                         class="card nh-sp-card h-100 rounded-4 overflow-hidden position-relative <?= $laDangAn ? 'nh-sp-card-hidden' : '' ?>">
@@ -137,23 +131,28 @@ foreach ($dsSanPham as $spItem) {
                                 <!-- TEM TRẠNG THÁI BÁN (GÓC TRÊN TRÁI) -->
                                 <div class="nh-sp-badge-status-wrap">
                                     <?php if ($laDangAn): ?>
-                                        <span class="badge bg-secondary bg-opacity-95 text-white rounded-pill px-2 py-1 shadow-sm fw-bold">
+                                        <span class="badge bg-secondary bg-opacity-95 text-white rounded-pill px-2 py-1 shadow-sm fw-bold nh-sp-status-badge">
                                             Đang ẩn
                                         </span>
+                                    <?php elseif ($laHetHang): ?>
+                                        <span class="badge bg-danger bg-opacity-95 text-white rounded-pill px-2 py-1 shadow-sm fw-bold nh-sp-status-badge">
+                                            Hết hàng
+                                        </span>
                                     <?php else: ?>
-                                        <span class="badge bg-success bg-opacity-95 text-white rounded-pill px-2 py-1 shadow-sm fw-bold">
+                                        <span class="badge bg-success bg-opacity-95 text-white rounded-pill px-2 py-1 shadow-sm fw-bold nh-sp-status-badge">
                                             Đang bán
                                         </span>
                                     <?php endif; ?>
                                 </div>
 
-                                <!-- TEM TÌNH TRẠNG KHO / MÙA VỤ (GÓC TRÊN PHẢI) -->
-                                <div class="nh-sp-badge-crop-wrap">
-                                    <?php $ttNongHo = dinh_dang_tinh_trang_sp($sp['tinh_trang'] ?? null); ?>
-                                    <span class="badge bg-white text-<?= $ttNongHo['mau'] ?> border border-<?= $ttNongHo['mau'] ?>-subtle rounded-pill px-2 py-1 shadow-sm fw-bold">
-                                        <i class="bi <?= $ttNongHo['icon'] ?> me-1"></i><?= htmlspecialchars($ttNongHo['nhan']) ?>
-                                    </span>
-                                </div>
+                                <!-- TEM TÌNH TRẠNG KHO / MÙA VỤ (GÓC TRÊN PHẢI TRÊN DESKTOP) -->
+                                <?php if (!$laHetHang || $laDangAn): ?>
+                                    <div class="nh-sp-badge-crop-wrap">
+                                        <span class="badge bg-white text-<?= $ttNongHo['mau'] ?> border border-<?= $ttNongHo['mau'] ?>-subtle rounded-pill px-2 py-1 shadow-sm fw-bold">
+                                            <?= htmlspecialchars($ttNongHo['nhan']) ?>
+                                        </span>
+                                    </div>
+                                <?php endif; ?>
                             </div>
 
                             <!-- PHẦN NỘI DUNG CHI TIẾT -->
@@ -166,38 +165,38 @@ foreach ($dsSanPham as $spItem) {
                                     <?php if (!empty($dsCnItem)): ?>
                                         <?php foreach ($dsCnItem as $cn): ?>
                                             <span class="badge <?= $cn['badge_class'] ?> rounded-pill px-2 py-0.5 fw-bold nh-sp-tag-cert">
-                                                <i class="bi <?= $cn['icon'] ?> me-0.5"></i> <?= htmlspecialchars($cn['ten']) ?>
+                                                <?= htmlspecialchars($cn['ten']) ?>
                                             </span>
                                         <?php endforeach; ?>
                                     <?php endif; ?>
                                 </div>
 
                                 <!-- TÊN NÔNG SẢN -->
-                                <h6 class="fw-bold text-dark nh-sp-card-title mb-1.5" title="<?= htmlspecialchars($sp['ten']) ?>">
+                                <h2 class="h6 fw-bold text-dark nh-sp-card-title mb-1.5" title="<?= htmlspecialchars($sp['ten']) ?>">
                                     <a href="index.php?trang=chi_tiet&id=<?= $sp['ma_san_pham'] ?>"
                                         class="text-dark text-decoration-none">
                                         <?= htmlspecialchars($sp['ten']) ?>
                                     </a>
-                                </h6>
+                                </h2>
 
                                 <!-- HỘP THÔNG SỐ: KHO SẴN CÓ VÀ GIÁ BÁN NIÊM YẾT -->
                                 <div class="nh-sp-stats-box rounded-3 mb-2 mt-auto">
                                     <div class="row g-2 align-items-center text-center">
                                         <div class="col-6 border-end nh-sp-stat-item">
-                                            <span class="text-muted d-block nh-sp-stat-label">Kho sẵn có</span>
+                                            <span class="text-muted d-block nh-sp-stat-label">Hiện có</span>
                                             <div class="text-dark fw-bold text-truncate nh-sp-stat-val">
                                                 <span class="nh-stat-num text-dark"><?= $khoTM['so_luong'] ?></span>
                                                 <span class="nh-stat-unit text-muted"><?= htmlspecialchars($khoTM['don_vi']) ?></span>
                                             </div>
                                         </div>
                                         <div class="col-6 nh-sp-stat-item">
-                                            <span class="text-muted d-block nh-sp-stat-label">Giá niêm yết</span>
+                                            <span class="text-muted d-block nh-sp-stat-label">Giá bán</span>
                                             <div class="text-truncate nh-sp-stat-val">
                                                 <?php if ($sp['gia'] !== null && $sp['gia'] > 0): ?>
                                                     <span class="nh-stat-num text-success"><?= dinh_dang_tien($sp['gia']) ?></span>
                                                     <span class="nh-stat-unit text-muted">/<?= htmlspecialchars($sp['don_vi_gia']) ?></span>
                                                 <?php else: ?>
-                                                    <span class="badge bg-warning bg-opacity-25 text-dark border border-warning px-2 py-0.5 rounded-pill fw-bold small">Báo giá</span>
+                                                    <span class="badge bg-warning bg-opacity-25 text-dark border border-warning px-2 py-0.5 rounded-pill fw-bold small nh-card-quote">Báo giá</span>
                                                 <?php endif; ?>
                                             </div>
                                         </div>
@@ -210,36 +209,35 @@ foreach ($dsSanPham as $spItem) {
                         <div class="nh-sp-card-actions d-flex align-items-center gap-2 pt-2 border-top">
                             <!-- NÚT SỬA NÔNG SẢN -->
                             <a href="index.php?trang=nong_ho_form_san_pham&id=<?= $sp['ma_san_pham'] ?>"
-                                class="btn btn-clean btn-sm flex-grow-1 py-1.5 px-2.5 fw-bold rounded-pill shadow-sm d-inline-flex align-items-center justify-content-center gap-1.5"
+                                class="btn btn-clean btn-sm flex-grow-1 py-1.5 px-2.5 fw-bold rounded-pill shadow-sm d-inline-flex align-items-center justify-content-center"
                                 title="Chỉnh sửa nông sản">
-                                <i class="bi bi-pencil-square"></i>
                                 <span>Sửa</span>
                             </a>
 
                             <!-- NÚT TẠM ẨN / HIỆN LẠI -->
                             <?php if ($laDangAn): ?>
                                 <button type="button"
-                                    class="btn btn-outline-success btn-sm px-3 py-1.5 fw-bold rounded-pill d-inline-flex align-items-center justify-content-center gap-1 text-nowrap"
+                                    class="btn btn-outline-success btn-sm px-3 py-1.5 fw-bold rounded-pill d-inline-flex align-items-center justify-content-center text-nowrap nh-btn-an-hien"
+                                    data-ten="<?= htmlspecialchars($sp['ten']) ?>"
                                     title="Hiển thị nông sản trở lại sàn"
-                                    onclick="xacNhanAnHien(<?= $sp['ma_san_pham'] ?>, 0, '<?= htmlspecialchars(addslashes($sp['ten'])) ?>')">
-                                    <i class="bi bi-eye-fill"></i>
+                                    onclick="xacNhanAnHien(<?= $sp['ma_san_pham'] ?>, 0, this.getAttribute('data-ten'))">
                                     <span>Hiện</span>
                                 </button>
                             <?php else: ?>
                                 <button type="button"
-                                    class="btn btn-outline-secondary btn-sm px-3 py-1.5 fw-bold rounded-pill d-inline-flex align-items-center justify-content-center gap-1 text-nowrap"
+                                    class="btn btn-outline-secondary btn-sm px-3 py-1.5 fw-bold rounded-pill d-inline-flex align-items-center justify-content-center text-nowrap nh-btn-an-hien"
+                                    data-ten="<?= htmlspecialchars($sp['ten']) ?>"
                                     title="Tạm ẩn khỏi sàn công khai"
-                                    onclick="xacNhanAnHien(<?= $sp['ma_san_pham'] ?>, 1, '<?= htmlspecialchars(addslashes($sp['ten'])) ?>')">
-                                    <i class="bi bi-eye-slash-fill text-warning"></i>
+                                    onclick="xacNhanAnHien(<?= $sp['ma_san_pham'] ?>, 1, this.getAttribute('data-ten'))">
                                     <span>Ẩn</span>
                                 </button>
                             <?php endif; ?>
 
                             <!-- XEM TRÊN SÀN CÔNG KHAI -->
                             <a href="index.php?trang=chi_tiet&id=<?= $sp['ma_san_pham'] ?>"
-                                class="btn btn-light border btn-sm p-1.5 rounded-circle text-muted d-inline-flex align-items-center justify-content-center flex-shrink-0"
-                                style="width: 34px; height: 34px;" title="Xem bài đăng trên sàn">
-                                <i class="bi bi-box-arrow-up-right"></i>
+                                class="btn btn-light border btn-sm px-2.5 py-1.5 rounded-pill text-muted fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                title="Xem bài đăng trên sàn">
+                                <span>Xem</span>
                             </a>
                         </div>
                     </div>
@@ -247,140 +245,13 @@ foreach ($dsSanPham as $spItem) {
             <?php endforeach; ?>
         </div>
 
-        <!-- 4. GIAO DIỆN BẢNG DÀNH CHO MÀN HÌNH LỚN / DESKTOP (TÙY CHỌN CHUYỂN ĐỔI) -->
-        <div id="nhSanPhamTable" class="bg-white rounded-4 border shadow-sm p-3 mb-4 d-none">
-            <div class="table-responsive">
-                <table class="table align-middle table-hover mb-0">
-                    <thead class="table-light text-muted small text-uppercase">
-                        <tr>
-                            <th class="ps-3" style="width: 90px;">Mã SP</th>
-                            <th style="min-width: 250px;">Nông Sản</th>
-                            <th>Ngành Hàng</th>
-                            <th>Kho Sẵn Có</th>
-                            <th>Giá Niêm Yết</th>
-                            <th>Tình Trạng</th>
-                            <th>Trạng Thái</th>
-                            <th class="text-end pe-3" style="min-width: 190px;">Thao Tác</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($dsSanPham as $sp):
-                            $anhHienThi = duong_dan_anh_sp($sp['anh'] ?? '');
-                            $khoTM = tach_kho_thong_minh($sp['san_luong'], $sp['don_vi_san_luong']);
-                            $dsCnItem = dinh_dang_chung_nhan($sp['chung_nhan'] ?? '');
-                            $laDangAn = ($sp['an'] == 1);
-                            $trangThaiFilter = $laDangAn ? 'dang_an' : 'dang_ban';
-                            $tuKhoaSearch = mb_strtolower($sp['ten'] . ' ' . $sp['ten_danh_muc'] . ' sp-' . $sp['ma_san_pham'] . ' ' . ($sp['chung_nhan'] ?? ''));
-                            ?>
-                            <tr class="nh-item-san-pham" data-trangthai="<?= $trangThaiFilter ?>"
-                                data-search="<?= htmlspecialchars($tuKhoaSearch) ?>">
-                                <td class="ps-3">
-                                    <span class="badge bg-light text-dark border fw-bold">
-                                        <?= ma_hien_thi('san_pham', $sp['ma_san_pham']) ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="d-flex align-items-center gap-3">
-                                        <img src="<?= $anhHienThi ?>" alt="<?= htmlspecialchars($sp['ten']) ?>"
-                                            class="rounded-3 border flex-shrink-0"
-                                            style="width: 52px; height: 52px; object-fit: cover;"
-                                            onerror="this.src='assets/images/nong_san_mac_dinh.svg'">
-                                        <div class="min-w-0">
-                                            <h6 class="fw-bold text-dark mb-1 text-truncate" style="max-width: 240px;">
-                                                <a href="index.php?trang=chi_tiet&id=<?= $sp['ma_san_pham'] ?>"
-                                                    class="text-dark text-decoration-none">
-                                                    <?= htmlspecialchars($sp['ten']) ?>
-                                                </a>
-                                            </h6>
-                                            <?php if (!empty($dsCnItem)): ?>
-                                                <div class="d-flex flex-wrap gap-1 mt-1">
-                                                    <?php foreach ($dsCnItem as $cn): ?>
-                                                        <span class="badge <?= $cn['badge_class'] ?> rounded-pill px-2 py-0.5 fw-bold"
-                                                            style="font-size: 0.68rem;">
-                                                            <i class="bi <?= $cn['icon'] ?> me-0.5"></i>
-                                                            <?= htmlspecialchars($cn['ten']) ?>
-                                                        </span>
-                                                    <?php endforeach; ?>
-                                                </div>
-                                            <?php endif; ?>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border">
-                                        <?= htmlspecialchars($sp['ten_danh_muc']) ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <strong class="text-dark fs-6"><?= $khoTM['so_luong'] ?></strong>
-                                    <span class="text-muted fw-bold small"><?= htmlspecialchars($khoTM['don_vi']) ?></span>
-                                </td>
-                                <td>
-                                    <?php if ($sp['gia'] !== null && $sp['gia'] > 0): ?>
-                                        <strong class="text-success fs-6"><?= dinh_dang_tien($sp['gia']) ?></strong>
-                                        <span class="text-muted small fw-bold">/<?= htmlspecialchars($sp['don_vi_gia']) ?></span>
-                                    <?php else: ?>
-                                        <span class="badge bg-warning bg-opacity-25 text-dark border border-warning small">Báo
-                                            giá</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <?php $ttTable = dinh_dang_tinh_trang_sp($sp['tinh_trang'], $sp['ngay_thu_hoach'] ?? null); ?>
-                                    <span
-                                        class="badge bg-<?= $ttTable['mau'] ?> bg-opacity-10 text-<?= $ttTable['mau'] ?> border border-<?= $ttTable['mau'] ?>">
-                                        <i class="bi <?= $ttTable['icon'] ?> me-1"></i><?= htmlspecialchars($ttTable['nhan']) ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <?php if ($laDangAn): ?>
-                                        <span class="badge bg-secondary text-white">Đang ẩn</span>
-                                    <?php else: ?>
-                                        <span class="badge bg-success text-white">Đang bán</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-end pe-3">
-                                    <div class="d-inline-flex gap-1.5 align-items-center">
-                                        <a href="index.php?trang=nong_ho_form_san_pham&id=<?= $sp['ma_san_pham'] ?>"
-                                            class="btn btn-clean btn-sm px-2.5 py-1 rounded-pill" title="Sửa nông sản">
-                                            <i class="bi bi-pencil-square me-0.5"></i> Sửa
-                                        </a>
-
-                                        <?php if ($laDangAn): ?>
-                                            <button type="button" class="btn btn-outline-success btn-sm px-2.5 py-1 rounded-pill"
-                                                title="Bật hiển thị lại trên sàn"
-                                                onclick="xacNhanAnHien(<?= $sp['ma_san_pham'] ?>, 0, '<?= htmlspecialchars(addslashes($sp['ten'])) ?>')">
-                                                <i class="bi bi-eye-fill me-0.5"></i> Hiện
-                                            </button>
-                                        <?php else: ?>
-                                            <button type="button" class="btn btn-outline-secondary btn-sm px-2.5 py-1 rounded-pill"
-                                                title="Tạm ẩn khỏi sàn"
-                                                onclick="xacNhanAnHien(<?= $sp['ma_san_pham'] ?>, 1, '<?= htmlspecialchars(addslashes($sp['ten'])) ?>')">
-                                                <i class="bi bi-eye-slash-fill me-0.5 text-warning"></i> Ẩn
-                                            </button>
-                                        <?php endif; ?>
-
-                                        <a href="index.php?trang=chi_tiet&id=<?= $sp['ma_san_pham'] ?>"
-                                            class="btn btn-light border btn-sm p-1.5 rounded-circle text-muted"
-                                            title="Xem trên sàn">
-                                            <i class="bi bi-box-arrow-up-right"></i>
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- 5. KHUNG BÁO KHÔNG CÓ KẾT QUẢ KHI TÌM KIẾM HOẶC LỌC -->
-        <div id="nhKhongTimThay" class="bg-white rounded-4 border shadow-sm p-5 text-center my-4 d-none">
-            <i class="bi bi-search text-muted fs-1 mb-2 d-block"></i>
-            <h5 class="fw-bold text-dark">Không tìm thấy nông sản phù hợp</h5>
+        <!-- 4. KHUNG BÁO KHÔNG CÓ KẾT QUẢ KHI TÌM KIẾM HOẶC LỌC -->
+        <div id="nhKhongTimThay" class="bg-white rounded-4 border shadow-sm py-4 px-3 text-center my-4 d-none">
+            <div class="fw-bold text-dark fs-6 mb-1">Không tìm thấy nông sản phù hợp</div>
             <p class="text-muted small mb-3">Vui lòng thử từ khóa khác hoặc xóa bộ lọc để xem lại tất cả mặt hàng.</p>
             <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 py-1.5 fw-bold"
                 onclick="datLaiBoLoc()">
-                <i class="bi bi-arrow-counterclockwise me-1"></i>Xem Tất Cả Nông Sản
+                Xem Tất Cả Nông Sản
             </button>
         </div>
 
@@ -390,42 +261,6 @@ foreach ($dsSanPham as $spItem) {
 <script>
     // Biến trạng thái bộ lọc client-side
     let boLocHienTai = 'tat_ca';
-
-    // Chuyển đổi giữa chế độ Thẻ (Grid) và Bảng (Table) trên màn hình lớn
-    function chuyenCheDoXem(cheDo) {
-        const gridView = document.getElementById('nhSanPhamGrid');
-        const tableView = document.getElementById('nhSanPhamTable');
-        const btnGrid = document.getElementById('btnCheDoGrid');
-        const btnTable = document.getElementById('btnCheDoTable');
-
-        if (!gridView || !tableView) return;
-
-        if (cheDo === 'table') {
-            gridView.classList.add('d-none');
-            tableView.classList.remove('d-none');
-            if (btnGrid && btnTable) {
-                btnGrid.className = 'btn btn-sm rounded-pill fw-bold px-2.5 py-1 btn-light text-muted';
-                btnTable.className = 'btn btn-sm rounded-pill fw-bold px-2.5 py-1 btn-success text-white';
-            }
-            localStorage.setItem('nh_nong_ho_view_sp', 'table');
-        } else {
-            tableView.classList.add('d-none');
-            gridView.classList.remove('d-none');
-            if (btnGrid && btnTable) {
-                btnGrid.className = 'btn btn-sm rounded-pill fw-bold px-2.5 py-1 btn-success text-white';
-                btnTable.className = 'btn btn-sm rounded-pill fw-bold px-2.5 py-1 btn-light text-muted';
-            }
-            localStorage.setItem('nh_nong_ho_view_sp', 'grid');
-        }
-    }
-
-    // Khôi phục tùy chọn chế độ xem đã lưu
-    document.addEventListener('DOMContentLoaded', function () {
-        const cheDoLuu = localStorage.getItem('nh_nong_ho_view_sp');
-        if (cheDoLuu === 'table' && window.innerWidth >= 768) {
-            chuyenCheDoXem('table');
-        }
-    });
 
     // Lọc nhanh theo trạng thái: Tất cả / Đang bán / Đang ẩn
     function locTheoTrangThai(trangThai) {
@@ -491,7 +326,7 @@ foreach ($dsSanPham as $spItem) {
         locTheoTrangThai('tat_ca');
     }
 
-    // Xác nhận ẩn / hiện nông sản bằng in-app modal
+    // Hỏi xác nhận rồi ẩn hoặc hiện lại nông sản bằng AJAX
     function xacNhanAnHien(maSanPham, trangThaiAn, tenSanPham) {
         const hanhDong = trangThaiAn === 1 ? 'tạm ẩn khỏi sàn công khai' : 'cho phép hiển thị trở lại sàn';
         const nutNhan = trangThaiAn === 1 ? 'Ẩn Nông Sản' : 'Hiện Trở Lại';
@@ -501,7 +336,82 @@ foreach ($dsSanPham as $spItem) {
             'Thay Đổi Hiển Thị',
             `Bạn có chắc chắn muốn <strong>${hanhDong}</strong> đối với nông sản <strong>${tenSanPham}</strong>?`,
             function () {
-                window.location.href = `index.php?trang=nong_ho_an_hien&id=${maSanPham}&an=${trangThaiAn}`;
+                const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const formData = new FormData();
+                formData.append('id', maSanPham);
+                formData.append('an', trangThaiAn);
+                formData.append('ajax', '1');
+                formData.append('csrf_token', token);
+
+                fetch('index.php?trang=nong_ho_an_hien', {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': token
+                    },
+                    body: formData
+                })
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    if (!data || !data.success) {
+                        if (typeof hienThiToast === 'function') {
+                            hienThiToast('error', 'Lỗi', (data && data.message) || 'Không thể cập nhật trạng thái.');
+                        }
+                        return;
+                    }
+
+                    const item = document.querySelector('.nh-item-san-pham[data-sp-id="' + maSanPham + '"]');
+                    if (item) {
+                        const laAn = (trangThaiAn === 1);
+                        const laHetHang = item.getAttribute('data-het-hang') === '1';
+                        item.setAttribute('data-trangthai', laAn ? 'dang_an' : (laHetHang ? 'het_hang' : 'dang_ban'));
+                        const card = item.querySelector('.nh-sp-card');
+                        if (card) card.classList.toggle('nh-sp-card-hidden', laAn);
+
+                        const badge = item.querySelector('.nh-sp-status-badge');
+                        if (badge) {
+                            const badgeClass = laAn ? 'bg-secondary' : (laHetHang ? 'bg-danger' : 'bg-success');
+                            badge.className = 'badge ' + badgeClass + ' bg-opacity-95 text-white rounded-pill px-2 py-1 shadow-sm fw-bold nh-sp-status-badge';
+                            badge.textContent = laAn ? 'Đang ẩn' : (laHetHang ? 'Hết hàng' : 'Đang bán');
+                        }
+
+                        const btn = item.querySelector('.nh-btn-an-hien');
+                        if (btn) {
+                            btn.className = 'btn ' + (laAn ? 'btn-outline-success' : 'btn-outline-secondary') + ' btn-sm px-3 py-1.5 fw-bold rounded-pill d-inline-flex align-items-center justify-content-center text-nowrap nh-btn-an-hien';
+                            btn.title = laAn ? 'Hiển thị nông sản trở lại sàn' : 'Tạm ẩn khỏi sàn công khai';
+                            btn.setAttribute('onclick', 'xacNhanAnHien(' + maSanPham + ', ' + (laAn ? 0 : 1) + ', this.getAttribute(\'data-ten\'))');
+                            const span = btn.querySelector('span');
+                            if (span) span.textContent = laAn ? 'Hiện' : 'Ẩn';
+                        }
+                    }
+
+                    // Cập nhật lại số lượng trên các tab lọc
+                    const allItems = document.querySelectorAll('.nh-item-san-pham');
+                    let demBan = 0, demHet = 0, demAn = 0;
+                    allItems.forEach(function (el) {
+                        const tt = el.getAttribute('data-trangthai');
+                        if (tt === 'dang_an') demAn++;
+                        else if (tt === 'het_hang') demHet++;
+                        else demBan++;
+                    });
+                    const numBan = document.querySelector('#filterStatusGroup [data-filter="dang_ban"] .nh-filter-num');
+                    const numHet = document.querySelector('#filterStatusGroup [data-filter="het_hang"] .nh-filter-num');
+                    const numAn = document.querySelector('#filterStatusGroup [data-filter="dang_an"] .nh-filter-num');
+                    if (numBan) numBan.textContent = demBan;
+                    if (numHet) numHet.textContent = demHet;
+                    if (numAn) numAn.textContent = demAn;
+
+                    apDungBoLocVaTimKiem();
+
+                    if (typeof hienThiToast === 'function') {
+                        hienThiToast('info', 'Trạng thái hiển thị', data.message);
+                    }
+                })
+                .catch(function () {
+                    if (typeof hienThiToast === 'function') {
+                        hienThiToast('error', 'Lỗi kết nối', 'Không thể kết nối đến máy chủ. Vui lòng thử lại.');
+                    }
+                });
             },
             nutNhan,
             mauNut

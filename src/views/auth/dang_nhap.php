@@ -7,35 +7,35 @@ require_once __DIR__ . '/../layouts/header.php';
 <div class="nh-auth-wrapper">
     <div class="nh-auth-card">
         <!-- NÚT VỀ TRANG CHỦ -->
-        <div class="mb-2 text-start">
+        <div class="mb-3 text-start">
             <a href="index.php"
-                class="text-decoration-none text-muted small fw-semibold d-inline-flex align-items-center">
-                <i class="bi bi-arrow-left me-1"></i>Về Trang Chủ
+                class="btn btn-sm btn-light border px-3 py-1.5 fw-bold text-dark d-inline-flex align-items-center shadow-sm text-decoration-none"
+                style="border-radius: 15px !important; font-size: 0.85rem;">
+                <i class="bi bi-chevron-left me-1 text-success fw-bold"></i>Về Trang Chủ
             </a>
         </div>
 
         <!-- TIÊU ĐỀ & PHỤ ĐỀ SẠCH SẼ -->
         <div class="text-center mb-2.5">
-            <h2 class="nh-auth-title">Đăng Nhập</h2>
+            <h1 class="nh-auth-title">Đăng Nhập</h1>
         </div>
 
         <?php if (!empty($loi)): ?>
             <div class="alert alert-danger py-2 px-3 rounded-3 fs-6 mb-2.5 text-center border-0 d-flex align-items-center justify-content-center gap-1.5"
                 style="background: #fef2f2; color: #dc2626;">
-                <i class="bi bi-exclamation-circle-fill flex-shrink-0"></i>
                 <span class="small fw-semibold"><?= htmlspecialchars($loi) ?></span>
             </div>
         <?php endif; ?>
 
         <form action="index.php?trang=dang_nhap" method="POST" id="formDangNhap">
+            <?= the_csrf_input() ?>
             <!-- SỐ ĐIỆN THOẠI ĐĂNG NHẬP -->
             <div class="mb-2.5">
                 <label class="nh-auth-label" for="sdt">
                     <span>Số điện thoại <span class="text-danger">*</span></span>
                 </label>
-                <input type="tel" class="form-control nh-auth-input" id="sdt" name="sdt"
-                    placeholder="Ví dụ: 0912345678 (10 số)" maxlength="10" required autofocus
-                    value="<?= htmlspecialchars($_POST['sdt'] ?? '') ?>"
+                <input type="tel" class="form-control nh-auth-input" id="sdt" name="sdt" placeholder="0912345678"
+                    maxlength="10" required autofocus value="<?= htmlspecialchars($_POST['sdt'] ?? '') ?>"
                     oninput="this.value = this.value.replace(/[^0-9]/g, '')">
             </div>
 
@@ -48,9 +48,9 @@ require_once __DIR__ . '/../layouts/header.php';
                     <input type="password" class="form-control nh-auth-input pe-4" id="mat_khau" name="mat_khau"
                         placeholder="Nhập mật khẩu của bạn" required>
                     <button type="button"
-                        class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted pe-3 text-decoration-none py-0"
-                        onclick="toggleHienMatKhau('mat_khau', this)" tabindex="-1">
-                        <i class="bi bi-eye"></i>
+                        class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted pe-2 text-decoration-none py-0"
+                        onclick="toggleHienMatKhau('mat_khau', this)" aria-label="Hiện hoặc ẩn mật khẩu">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -58,12 +58,12 @@ require_once __DIR__ . '/../layouts/header.php';
             <!-- HỖ TRỢ CẤP LẠI MẬT KHẨU (KHÔNG DÙNG LINK) -->
             <div class="d-flex align-items-center justify-content-between mb-2 small text-muted">
                 <span>Quên mật khẩu?</span>
-                <span class="nh-phone-badge" title="Hotline hỗ trợ cấp lại mật khẩu tạm">
-                    <i class="bi bi-telephone-fill"></i>0900.000.001
-                </span>
+                <a href="tel:0900000001" class="nh-phone-badge text-decoration-none" title="Gọi số hỗ trợ cấp lại mật khẩu tạm">
+                    <i class="bi bi-telephone-fill me-1" style="font-size: 0.72rem;"></i>0900.000.001
+                </a>
             </div>
 
-            <!-- NÚT ĐĂNG NHẬP: LUCIAN UX/UI #001 LIQUID GLASS BUTTON -->
+            <!-- Nút bấm đăng nhập -->
             <div class="ux u001" id="lucianLoginBtnSlot" data-state="idle">
                 <div class="u001-blobs" aria-hidden="true"><i></i><i></i><i></i></div>
                 <div class="u001-mag">

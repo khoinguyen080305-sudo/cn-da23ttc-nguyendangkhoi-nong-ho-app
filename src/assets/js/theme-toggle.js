@@ -1,9 +1,9 @@
-// Lucian UX/UI Prompt #021 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#021
+// Lucian UX/UI Prompt #219 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#219
 /**
  * ==============================================================================
  * BỘ ĐIỀU KHIỂN GIAO DIỆN SÁNG / TỐI (THEME TOGGLE CONTROLLER)
- * Dựa trên phần tử Lucian UX/UI Prompt #021 (Day-night sky switch)
- * Dự án: THÔNG VỤ - Nông sản sạch
+ * Chức năng chuyển đổi giao diện Sáng / Tối và lưu lựa chọn vào trình duyệt
+ * Dự án: THÔNG VỤ - Nông sản sạch mùa vụ
  * ==============================================================================
  */
 
@@ -22,7 +22,7 @@
     return 'light';
   }
 
-  function apDungGiaoDien(cheDo, luuStorage = false) {
+  function apDungGiaoDien(cheDo, luuStorage) {
     const laToi = (cheDo === 'dark');
 
     if (laToi) {
@@ -32,10 +32,20 @@
     }
 
     if (luuStorage) {
-      localStorage.setItem('theme', cheDo);
+      try {
+        localStorage.setItem('theme', cheDo);
+      } catch (err) {}
     }
 
-    // Cập nhật trạng thái hiển thị của công tắc Lucian #021
+    // Cập nhật trạng thái nút chuyển Sáng / Tối trên thanh menu
+    const cacNut219 = document.querySelectorAll('.nh-theme-btn-u219, #btnThemeToggle');
+    cacNut219.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(laToi));
+      btn.setAttribute('title', laToi ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối');
+      btn.setAttribute('aria-label', laToi ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối');
+    });
+
+    // Cập nhật thêm nếu trang có nút gạt Sáng / Tối phụ
     const cacCongTac = document.querySelectorAll('.u021');
     cacCongTac.forEach(function (root) {
       root.classList.toggle('is-night', laToi);
@@ -44,33 +54,37 @@
         sw.setAttribute('aria-checked', String(laToi));
         sw.setAttribute('title', laToi ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối');
       }
-      const nhanText = root.querySelector('.u021-text-badge');
-      if (nhanText) {
-        nhanText.innerHTML = laToi 
-          ? '<i class="bi bi-moon-stars-fill text-warning"></i> Chế độ Đêm'
-          : '<i class="bi bi-sun-fill text-warning"></i> Chế độ Ngày';
-      }
     });
+  }
+
+  function doiCheDo() {
+    const dangLaToi = (document.documentElement.getAttribute('data-theme') === 'dark');
+    const cheDoMoi = dangLaToi ? 'light' : 'dark';
+
+    // Hiệu ứng chuyển cảnh View Transition mượt mà nếu trình duyệt hỗ trợ
+    if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(function () {
+        apDungGiaoDien(cheDoMoi, true);
+      });
+    } else {
+      apDungGiaoDien(cheDoMoi, true);
+    }
   }
 
   function khoiTaoThemeToggle() {
     const cheDoBanDau = layCheDoHienTai();
     apDungGiaoDien(cheDoBanDau, false);
 
-    // Lắng nghe sự kiện click trên tất cả công tắc Lucian #021
+    // Bắt sự kiện bấm nút chuyển chế độ Sáng / Tối
     document.addEventListener('click', function (e) {
-      const btnSw = e.target.closest('.u021-sw');
-      if (!btnSw) return;
+      const btn = e.target.closest('.nh-theme-btn-u219, #btnThemeToggle, .u021-sw');
+      if (!btn) return;
 
       e.preventDefault();
-      const root = btnSw.closest('.u021');
-      const dangLaToi = root ? root.classList.contains('is-night') : (document.documentElement.getAttribute('data-theme') === 'dark');
-      const cheDoMoi = dangLaToi ? 'light' : 'dark';
-
-      apDungGiaoDien(cheDoMoi, true);
+      doiCheDo();
     });
 
-    // Lắng nghe thay đổi theme từ hệ thống khi người dùng chưa tự chọn
+    // Lắng nghe thay đổi theme từ hệ thống khi người dùng chưa tự chọn cố định
     if (window.matchMedia) {
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
         if (!localStorage.getItem('theme')) {
@@ -87,4 +101,3 @@
     khoiTaoThemeToggle();
   }
 })();
-

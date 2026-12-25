@@ -13,429 +13,350 @@ $nguoiDung = nguoi_dung_hien_tai();
 $vaiTro = $nguoiDung['vai_tro'];
 $tabHienTai = $_GET['tab'] ?? 'dang_xu_ly';
 
-// Kiểm tra xem có đang kích hoạt bộ lọc nào không
 $dangLoc = !empty($boLoc['tu_khoa'])
-    || !empty($boLoc['quy_mo'])
-    || !empty($boLoc['xu_ly'])
-    || !empty($boLoc['thoi_gian'])
-    || (($boLoc['sap_xep'] ?? 'moi_nhat') !== 'moi_nhat');
+    || !empty($boLoc['thoi_gian']);
 ?>
 
 <div class="container-fluid px-2 px-sm-3 px-lg-4 py-2">
     <!-- TIÊU ĐỀ & VAI TRÒ -->
     <div class="d-flex align-items-center justify-content-between gap-2 mb-2.5">
-        <h4 class="fw-bold mb-0" style="color: #064e3b;">
-            <i class="bi bi-receipt text-success me-2"></i>Quản Lý Đơn Hàng
-        </h4>
-        <div class="badge bg-light text-dark border px-2.5 py-1.5 fs-6 rounded-pill">
-            <span class="text-muted d-none d-sm-inline">Vai trò:</span>
-            <strong class="text-success"><?= $vaiTro === 'nong_ho' ? 'Nông Hộ' : 'Người Mua' ?></strong>
-        </div>
+        <h1 class="h4 nh-page-title mb-0">
+            Quản Lý Đơn Hàng
+        </h1>
     </div>
 
-    <!-- THANH 3 TAB TRẠNG THÁI DẠNG SEGMENTED CONTROL (1 HÀNG NGANG GỌN GÀNG, KHÔNG CHIẾM MÀN HÌNH) -->
-    <div class="nh-order-tabs-box mb-3 bg-white p-1.5 rounded-pill border shadow-sm d-flex">
-        <a href="index.php?trang=don_hang&tab=dang_xu_ly<?= !empty($boLoc['tu_khoa']) ? '&tu_khoa=' . urlencode($boLoc['tu_khoa']) : '' ?>"
-            class="nh-order-tab-item flex-fill text-center py-2 px-1 text-decoration-none rounded-pill fw-bold <?= $tabHienTai === 'dang_xu_ly' ? 'active bg-success text-white shadow-sm' : 'text-secondary' ?>">
-            <i class="bi bi-hourglass-split me-1"></i>
-            <span>Chờ báo giá</span>
-            <?php if (($demTabs['moi'] ?? 0) > 0): ?>
-                <span class="badge bg-danger rounded-pill ms-1"><?= $demTabs['moi'] ?></span>
-            <?php elseif (($demTabs['dang_xu_ly'] ?? 0) > 0): ?>
-                <span
-                    class="badge <?= $tabHienTai === 'dang_xu_ly' ? 'bg-white text-success' : 'bg-light text-dark border' ?> rounded-pill ms-1">
-                    <?= $demTabs['dang_xu_ly'] ?>
-                </span>
-            <?php endif; ?>
-        </a>
+    <!-- BỘ CÔNG CỤ QUẢN LÝ ĐƠN HÀNG: SEGMENTED TABS + Ô TÌM KIẾM & LỌC THỜI GIAN TRÊN CÙNG 1 HÀNG -->
+    <div class="nh-sp-toolbar rounded-4 border shadow-sm p-2 p-sm-2.5 mb-3.5">
+        <div class="row g-2 align-items-center">
+            <!-- 1. Thanh chọn 3 tab trạng thái đơn hàng -->
+            <div class="col-12 col-lg-auto">
+                <div class="nh-sp-filter-track" id="filterOrderTabs">
+                    <a href="index.php?trang=don_hang&tab=dang_xu_ly<?= !empty($boLoc['tu_khoa']) ? '&tu_khoa=' . urlencode($boLoc['tu_khoa']) : '' ?><?= !empty($boLoc['thoi_gian']) ? '&thoi_gian=' . urlencode($boLoc['thoi_gian']) : '' ?>"
+                        class="nh-filter-btn text-decoration-none <?= $tabHienTai === 'dang_xu_ly' ? 'active' : '' ?>">
+                        <span>Chờ chốt đơn</span>
+                        <span
+                            class="nh-filter-num <?= ($tabHienTai !== 'dang_xu_ly' && ($demTabs['moi'] ?? 0) > 0) ? 'bg-danger text-white border-0' : '' ?>">
+                            <?= (int) ($demTabs['dang_xu_ly'] ?? 0) ?>
+                        </span>
+                    </a>
 
-        <a href="index.php?trang=don_hang&tab=da_xac_nhan<?= !empty($boLoc['tu_khoa']) ? '&tu_khoa=' . urlencode($boLoc['tu_khoa']) : '' ?>"
-            class="nh-order-tab-item flex-fill text-center py-2 px-1 text-decoration-none rounded-pill fw-bold <?= $tabHienTai === 'da_xac_nhan' ? 'active bg-primary text-white shadow-sm' : 'text-secondary' ?>">
-            <i class="bi bi-check2-circle me-1"></i>
-            <span>Đã chốt</span>
-            <?php if (($demTabs['da_xac_nhan'] ?? 0) > 0): ?>
-                <span
-                    class="badge <?= $tabHienTai === 'da_xac_nhan' ? 'bg-white text-primary' : 'bg-light text-dark border' ?> rounded-pill ms-1">
-                    <?= $demTabs['da_xac_nhan'] ?>
-                </span>
-            <?php endif; ?>
-        </a>
+                    <a href="index.php?trang=don_hang&tab=da_xac_nhan<?= !empty($boLoc['tu_khoa']) ? '&tu_khoa=' . urlencode($boLoc['tu_khoa']) : '' ?><?= !empty($boLoc['thoi_gian']) ? '&thoi_gian=' . urlencode($boLoc['thoi_gian']) : '' ?>"
+                        class="nh-filter-btn text-decoration-none <?= $tabHienTai === 'da_xac_nhan' ? 'active' : '' ?>">
+                        <span>Đã chốt</span>
+                        <span class="nh-filter-num"><?= (int) ($demTabs['da_xac_nhan'] ?? 0) ?></span>
+                    </a>
 
-        <a href="index.php?trang=don_hang&tab=lich_su<?= !empty($boLoc['tu_khoa']) ? '&tu_khoa=' . urlencode($boLoc['tu_khoa']) : '' ?>"
-            class="nh-order-tab-item flex-fill text-center py-2 px-1 text-decoration-none rounded-pill fw-bold <?= $tabHienTai === 'lich_su' ? 'active bg-secondary text-white shadow-sm' : 'text-secondary' ?>">
-            <i class="bi bi-clock-history me-1"></i>
-            <span>Lịch sử</span>
-            <?php if (($demTabs['lich_su'] ?? 0) > 0): ?>
-                <span
-                    class="badge <?= $tabHienTai === 'lich_su' ? 'bg-white text-dark' : 'bg-light text-muted border' ?> rounded-pill ms-1">
-                    <?= $demTabs['lich_su'] ?>
-                </span>
-            <?php endif; ?>
-        </a>
-    </div>
-
-    <!-- KHU VỰC BỘ LỌC ĐƠN HÀNG THÔNG MINH (TÌM KIẾM, ĐƠN SỈ SỐ LƯỢNG LỚN, CẦN XỬ LÝ, THỜI GIAN & SẮP XẾP) -->
-    <div class="nh-order-filter-box mb-3">
-        <form action="index.php" method="GET" class="row g-2 align-items-center">
-            <input type="hidden" name="trang" value="don_hang">
-            <input type="hidden" name="tab" value="<?= htmlspecialchars($tabHienTai) ?>">
-
-            <!-- 1. Ô TÌM KIẾM TỨC THÌ (Mã đơn, Tên nông sản, Tên/SĐT đối tác) -->
-            <div class="col-12 col-md-4 col-xl-3">
-                <div class="input-group">
-                    <span class="input-group-text bg-light border-end-0 rounded-start-pill text-muted px-2.5">
-                        <i class="bi bi-search text-success"></i>
-                    </span>
-                    <input type="text" name="tu_khoa"
-                        class="form-control nh-filter-input border-start-0 rounded-end-pill ps-0"
-                        placeholder="Mã đơn, nông sản, đối tác..." value="<?= htmlspecialchars($boLoc['tu_khoa']) ?>">
+                    <a href="index.php?trang=don_hang&tab=lich_su<?= !empty($boLoc['tu_khoa']) ? '&tu_khoa=' . urlencode($boLoc['tu_khoa']) : '' ?><?= !empty($boLoc['thoi_gian']) ? '&thoi_gian=' . urlencode($boLoc['thoi_gian']) : '' ?>"
+                        class="nh-filter-btn text-decoration-none <?= $tabHienTai === 'lich_su' ? 'active' : '' ?>">
+                        <span>Lịch sử</span>
+                        <span class="nh-filter-num"><?= (int) ($demTabs['lich_su'] ?? 0) ?></span>
+                    </a>
                 </div>
             </div>
 
-            <!-- 2. LỌC THEO QUY MÔ ĐƠN & CHIẾT KHẤU SỈ -->
-            <div class="col-6 col-sm-4 col-md-3 col-xl-3">
-                <select name="quy_mo" class="form-select nh-filter-select" onchange="this.form.submit()">
-                    <option value="">Tất cả quy mô</option>
-                    <option value="si" <?= $boLoc['quy_mo'] === 'si' ? 'selected' : '' ?>>Đơn sỉ số lượng lớn (từ 500 kg
-                        trở lên)</option>
-                    <option value="thuong" <?= $boLoc['quy_mo'] === 'thuong' ? 'selected' : '' ?>>Đơn mua lẻ (dưới 500 kg)
-                    </option>
-                </select>
-            </div>
+            <!-- 2. Ô TÌM KIẾM TỰ ĐỘNG + BỘ LỌC THỜI GIAN TRÊN CÙNG 1 HÀNG -->
+            <?php $doiTuongTimKiem = ($vaiTro === 'nong_ho') ? 'người mua' : 'nhà vườn'; ?>
+            <div class="col-12 col-lg d-flex align-items-center gap-2">
+                <div class="position-relative flex-grow-1 nh-search-input-group">
+                    <input type="text" id="nhInputTimKiemDonHang" class="form-control form-control-sm bg-light pe-5"
+                        style="padding-left: 16px; border-radius: 15px;" placeholder="Tìm tên nông sản, <?= $doiTuongTimKiem ?>..."
+                        aria-label="Tìm tên nông sản hoặc <?= $doiTuongTimKiem ?>"
+                        value="<?= htmlspecialchars($boLoc['tu_khoa'] ?? '') ?>" oninput="xuLyTimKiemDonHang()"
+                        autocomplete="off">
+                    <button type="button" id="btnXoaTimKiemDonHang"
+                        class="nh-inline-clear-btn position-absolute end-0 top-50 translate-middle-y me-1 <?= empty($boLoc['tu_khoa']) ? 'd-none' : '' ?>"
+                        title="Xóa từ khóa" aria-label="Xóa từ khóa tìm kiếm"
+                        onclick="xoaTuKhoaDonHang()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </div>
 
-            <!-- 3. LỌC THEO TÌNH TRẠNG CẦN XỬ LÝ -->
-            <div class="col-6 col-sm-4 col-md-2 col-xl-2">
-                <select name="xu_ly" class="form-select nh-filter-select" onchange="this.form.submit()">
-                    <option value="">Tất cả việc cần làm</option>
-                    <option value="can_xu_ly" <?= $boLoc['xu_ly'] === 'can_xu_ly' ? 'selected' : '' ?>>Cần tôi xử lý ngay
-                    </option>
-                    <option value="cho_doi_tac" <?= $boLoc['xu_ly'] === 'cho_doi_tac' ? 'selected' : '' ?>>Chờ đối tác phản
-                        hồi</option>
-                </select>
+                <form action="index.php" method="GET" id="formLocDonHang" class="m-0 flex-shrink-0"
+                    style="min-width: 150px;">
+                    <input type="hidden" name="trang" value="don_hang">
+                    <input type="hidden" name="tab" value="<?= htmlspecialchars($tabHienTai) ?>">
+                    <input type="hidden" name="tu_khoa" id="hiddenTuKhoa"
+                        value="<?= htmlspecialchars($boLoc['tu_khoa'] ?? '') ?>">
+                    <select name="thoi_gian" id="loc_thoi_gian"
+                        class="form-select form-select-sm nh-filter-select rounded-pill" onchange="this.form.submit()"
+                        aria-label="Lọc theo thời gian">
+                        <option value="">Tất cả thời gian</option>
+                        <option value="hom_nay" <?= ($boLoc['thoi_gian'] ?? '') === 'hom_nay' ? 'selected' : '' ?>>Hôm nay
+                        </option>
+                        <option value="7_ngay" <?= ($boLoc['thoi_gian'] ?? '') === '7_ngay' ? 'selected' : '' ?>>7 ngày qua
+                        </option>
+                        <option value="thang_nay" <?= ($boLoc['thoi_gian'] ?? '') === 'thang_nay' ? 'selected' : '' ?>>
+                            Tháng này</option>
+                    </select>
+                </form>
             </div>
+        </div>
 
-            <!-- 4. LỌC THEO THỜI GIAN -->
-            <div class="col-6 col-sm-4 col-md-2 col-xl-2">
-                <select name="thoi_gian" class="form-select nh-filter-select" onchange="this.form.submit()">
-                    <option value="">Tất cả thời gian</option>
-                    <option value="hom_nay" <?= $boLoc['thoi_gian'] === 'hom_nay' ? 'selected' : '' ?>>Hôm nay</option>
-                    <option value="7_ngay" <?= $boLoc['thoi_gian'] === '7_ngay' ? 'selected' : '' ?>>7 ngày qua</option>
-                    <option value="thang_nay" <?= $boLoc['thoi_gian'] === 'thang_nay' ? 'selected' : '' ?>>Tháng này
-                    </option>
-                </select>
-            </div>
-
-            <!-- 5. SẮP XẾP THỨ TỰ -->
-            <div class="col-6 col-sm-6 col-md-2 col-xl-2">
-                <select name="sap_xep" class="form-select nh-filter-select" onchange="this.form.submit()">
-                    <option value="moi_nhat" <?= ($boLoc['sap_xep'] ?? '') === 'moi_nhat' ? 'selected' : '' ?>>Mới nhất
-                    </option>
-                    <option value="cu_nhat" <?= ($boLoc['sap_xep'] ?? '') === 'cu_nhat' ? 'selected' : '' ?>>Cũ nhất
-                    </option>
-                    <option value="gia_cao" <?= ($boLoc['sap_xep'] ?? '') === 'gia_cao' ? 'selected' : '' ?>>Giá trị cao
-                        nhất</option>
-                    <option value="so_luong_lon" <?= ($boLoc['sap_xep'] ?? '') === 'so_luong_lon' ? 'selected' : '' ?>>Số
-                        lượng nhiều nhất</option>
-                </select>
-            </div>
-
-            <!-- NÚT ÁP DỤNG & ĐẶT LẠI -->
-            <div class="col-12 col-sm-6 col-md-auto ms-auto d-flex gap-1.5 justify-content-end">
-                <button type="submit" class="btn btn-sm btn-success rounded-pill fw-bold px-3 py-1.5">
-                    Lọc
-                </button>
-                <?php if ($dangLoc): ?>
-                    <a href="index.php?trang=don_hang&tab=<?= htmlspecialchars($tabHienTai) ?>"
-                        class="btn btn-sm btn-outline-danger rounded-pill fw-bold px-3 py-1.5" title="Xóa toàn bộ bộ lọc">
-                        Đặt lại
-                    </a>
-                <?php endif; ?>
-            </div>
-        </form>
-
-        <!-- DẢI TAG HIỂN THỊ CÁC TIÊU CHÍ ĐANG LỌC -->
+        <!-- DẢI CHIP HIỂN THỊ CÁC TIÊU CHÍ ĐANG LỌC -->
         <?php if ($dangLoc): ?>
-            <div class="mt-2.5 pt-2 border-top d-flex flex-wrap align-items-center gap-1.5">
+            <div class="mt-2 pt-2 border-top d-flex flex-wrap align-items-center gap-1.5">
                 <span class="text-muted small fw-bold" style="font-size: 0.8rem;">
                     Tìm thấy <strong class="text-success"><?= count($dsDonHang) ?></strong> đơn:
                 </span>
                 <?php if (!empty($boLoc['tu_khoa'])): ?>
                     <span class="nh-filter-chip">
                         Từ khóa: "<?= htmlspecialchars($boLoc['tu_khoa']) ?>"
-                        <a href="index.php?trang=don_hang&tab=<?= htmlspecialchars($tabHienTai) ?>&quy_mo=<?= urlencode($boLoc['quy_mo']) ?>&xu_ly=<?= urlencode($boLoc['xu_ly']) ?>&thoi_gian=<?= urlencode($boLoc['thoi_gian']) ?>&sap_xep=<?= urlencode($boLoc['sap_xep']) ?>"
-                            class="text-danger text-decoration-none ms-1">×</a>
-                    </span>
-                <?php endif; ?>
-                <?php if (!empty($boLoc['quy_mo'])): ?>
-                    <span class="nh-filter-chip">
-                        <?= $boLoc['quy_mo'] === 'si' ? 'Đơn sỉ (≥ 500 kg)' : 'Đơn mua lẻ (< 500 kg)' ?>
-                        <a href="index.php?trang=don_hang&tab=<?= htmlspecialchars($tabHienTai) ?>&tu_khoa=<?= urlencode($boLoc['tu_khoa']) ?>&xu_ly=<?= urlencode($boLoc['xu_ly']) ?>&thoi_gian=<?= urlencode($boLoc['thoi_gian']) ?>&sap_xep=<?= urlencode($boLoc['sap_xep']) ?>"
-                            class="text-danger text-decoration-none ms-1">×</a>
-                    </span>
-                <?php endif; ?>
-                <?php if (!empty($boLoc['xu_ly'])): ?>
-                    <span class="nh-filter-chip">
-                        <?= $boLoc['xu_ly'] === 'can_xu_ly' ? 'Cần xử lý ngay' : 'Chờ đối tác' ?>
-                        <a href="index.php?trang=don_hang&tab=<?= htmlspecialchars($tabHienTai) ?>&tu_khoa=<?= urlencode($boLoc['tu_khoa']) ?>&quy_mo=<?= urlencode($boLoc['quy_mo']) ?>&thoi_gian=<?= urlencode($boLoc['thoi_gian']) ?>&sap_xep=<?= urlencode($boLoc['sap_xep']) ?>"
-                            class="text-danger text-decoration-none ms-1">×</a>
+                        <a href="index.php?trang=don_hang&tab=<?= htmlspecialchars($tabHienTai) ?><?= !empty($boLoc['thoi_gian']) ? '&thoi_gian=' . urlencode($boLoc['thoi_gian']) : '' ?>"
+                            class="text-danger text-decoration-none ms-1 fw-bold">×</a>
                     </span>
                 <?php endif; ?>
                 <?php if (!empty($boLoc['thoi_gian'])): ?>
                     <span class="nh-filter-chip">
-                        Thời gian:
                         <?= $boLoc['thoi_gian'] === 'hom_nay' ? 'Hôm nay' : ($boLoc['thoi_gian'] === '7_ngay' ? '7 ngày qua' : 'Tháng này') ?>
-                        <a href="index.php?trang=don_hang&tab=<?= htmlspecialchars($tabHienTai) ?>&tu_khoa=<?= urlencode($boLoc['tu_khoa']) ?>&quy_mo=<?= urlencode($boLoc['quy_mo']) ?>&xu_ly=<?= urlencode($boLoc['xu_ly']) ?>&sap_xep=<?= urlencode($boLoc['sap_xep']) ?>"
-                            class="text-danger text-decoration-none ms-1">×</a>
+                        <a href="index.php?trang=don_hang&tab=<?= htmlspecialchars($tabHienTai) ?><?= !empty($boLoc['tu_khoa']) ? '&tu_khoa=' . urlencode($boLoc['tu_khoa']) : '' ?>"
+                            class="text-danger text-decoration-none ms-1 fw-bold">×</a>
                     </span>
                 <?php endif; ?>
+
+                <a href="index.php?trang=don_hang&tab=<?= htmlspecialchars($tabHienTai) ?>"
+                    class="btn btn-sm btn-outline-danger rounded-pill fw-bold px-2.5 py-0.5 ms-auto text-decoration-none d-inline-flex align-items-center gap-1"
+                    style="font-size: 0.85rem;" title="Xóa toàn bộ bộ lọc">
+                    <i class="bi bi-arrow-counterclockwise"></i> Đặt lại
+                </a>
             </div>
         <?php endif; ?>
     </div>
 
+    <!-- KHỐI THÔNG BÁO KHI TÌM KIẾM KHÔNG THẤY KẾT QUẢ NÀO -->
+    <div id="nhDonHangKhongTimThay"
+        class="d-none bg-white rounded-4 border shadow-sm py-4 px-3 text-center my-3 text-muted">
+        <div class="fw-bold text-dark fs-6 mb-1">Chưa tìm thấy đơn hàng phù hợp</div>
+        <p class="text-muted mb-0 small">Không có đơn hàng nào khớp với từ khóa tìm kiếm của bạn trong mục này.</p>
+    </div>
+
     <!-- DANH SÁCH ĐƠN HÀNG TRONG TAB HIỆN TẠI -->
     <?php if (empty($dsDonHang)): ?>
-        <div class="bg-white rounded-4 border shadow-sm p-5 text-center my-3 text-muted">
-            <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
-            <h5 class="fw-bold text-dark">Chưa có đơn hàng nào phù hợp</h5>
+        <div class="bg-white rounded-4 border shadow-sm py-4 px-3 text-center my-3 text-muted">
+            <div class="fw-bold text-dark fs-6 mb-1">Chưa có đơn hàng nào phù hợp</div>
             <p class="text-muted mb-0 small">
                 <?= $dangLoc ? 'Không tìm thấy đơn hàng theo tiêu chí bộ lọc. Hãy thử đặt lại bộ lọc.' : 'Các giao dịch phát sinh sẽ hiển thị tại đây.' ?>
             </p>
             <?php if ($dangLoc): ?>
                 <a href="index.php?trang=don_hang&tab=<?= htmlspecialchars($tabHienTai) ?>"
                     class="btn btn-outline-success btn-sm rounded-pill mt-3 fw-bold">
-                    <i class="bi bi-arrow-counterclockwise me-1"></i>Xem tất cả đơn trong tab này
+                    Xem tất cả đơn
                 </a>
             <?php endif; ?>
         </div>
     <?php else: ?>
 
-        <!-- 1. GIAO DIỆN THẺ ĐƠN HÀNG DI ĐỘNG (CHUẨN UX MOBILE, NÚT GỌI ĐIỆN 1 CHẠM & KHUNG GIÁ CHỐT RÕ RÀNG) -->
+        <!-- 1. Giao diện thẻ đơn hàng cho màn hình điện thoại -->
         <div class="d-block d-md-none mb-4">
             <?php foreach ($dsDonHang as $dh):
-                $tongTien = (float) $dh['gia'] * (float) $dh['so_luong'];
+                $tienHangCoSo = round((float) $dh['gia'] * (float) $dh['so_luong']);
+                $tongTien = (!empty($dh['tong_tien']) && (float) $dh['tong_tien'] > 0)
+                    ? (float) $dh['tong_tien']
+                    : $tienHangCoSo;
+
+                $soTienGiam = ($tienHangCoSo > $tongTien) ? round($tienHangCoSo - $tongTien) : 0;
+                $coGiam = ($soTienGiam > 0);
+
                 $anhHienThi = duong_dan_anh_sp($dh['anh_san_pham'] ?? ($dh['anh'] ?? ''));
                 $trangThaiInfo = TRANG_THAI_DON[$dh['trang_thai']] ?? ['nhan' => $dh['trang_thai'], 'mau' => 'secondary'];
                 $laDonMoi = ($dh['trang_thai'] === 'moi');
                 $sdtDoiTac = ($vaiTro === 'nong_ho') ? $dh['sdt_nguoi_mua'] : $dh['sdt_nong_ho'];
                 $tenDoiTac = ($vaiTro === 'nong_ho') ? $dh['ten_nguoi_mua'] : $dh['ten_nong_ho'];
-
-                // Nhận diện đơn sỉ số lượng lớn
-                $laDonSi = ($dh['don_vi'] === 'tấn')
-                    || ($dh['don_vi'] === 'tạ' && $dh['so_luong'] >= 5)
-                    || ($dh['don_vi'] === 'kg' && $dh['so_luong'] >= 500)
-                    || ($dh['so_luong'] >= 500);
-
-                // Tính toán ưu đãi giảm giá sỉ (nếu có so với giá ban đầu hoặc giá niêm yết gốc)
-                $giaGoc = 0;
-                if (!empty($dh['gia_ban_dau']) && (float) $dh['gia_ban_dau'] > (float) $dh['gia']) {
-                    $giaGoc = (float) $dh['gia_ban_dau'];
-                } elseif (!empty($dh['gia_goc_sp']) && (float) $dh['gia_goc_sp'] > (float) $dh['gia']) {
-                    $giaGoc = (float) $dh['gia_goc_sp'];
-                }
-                $coGiamGia = ($giaGoc > 0 && $giaGoc > (float) $dh['gia']);
-                $mucGiamMoiDonVi = $coGiamGia ? ($giaGoc - (float) $dh['gia']) : 0;
-                $tongTietKiem = $coGiamGia ? ($mucGiamMoiDonVi * (float) $dh['so_luong']) : 0;
-                $phanTramGiam = $coGiamGia ? round(($mucGiamMoiDonVi / $giaGoc) * 100) : 0;
+                $diaChiNguoiMuaText = dinh_dang_dia_chi_day_du(
+                    $dh['dia_chi_nguoi_mua'] ?? '',
+                    $dh['phuong_xa_nguoi_mua'] ?? '',
+                    $dh['tinh_nguoi_mua'] ?? ''
+                );
+                $diaChiNongHoText = dinh_dang_dia_chi_day_du(
+                    $dh['dia_chi_nong_ho'] ?? '',
+                    $dh['phuong_xa_nong_ho'] ?? '',
+                    $dh['tinh_nong_ho'] ?? ''
+                );
+                $diaChiDoiTacText = ($vaiTro === 'nong_ho') ? $diaChiNguoiMuaText : $diaChiNongHoText;
 
                 $daChotGia = in_array($dh['trang_thai'], ['da_xac_nhan', 'hoan_thanh']);
-                ?>
-                <div
-                    class="card mb-3 border shadow-sm rounded-3 overflow-hidden <?= $laDonMoi ? 'border-danger' : ($daChotGia ? 'border-success' : 'border-light-subtle') ?>">
-                    <!-- Thanh tiêu đề thẻ: Mã đơn + Thời gian + Huy hiệu Đơn Sỉ + Badge trạng thái -->
-                    <div
-                        class="card-header bg-light bg-opacity-75 py-2 px-3 d-flex align-items-center justify-content-between border-bottom">
-                        <div class="d-flex align-items-center gap-1.5 flex-wrap">
-                            <span class="badge bg-white text-dark border fw-bold" style="font-size: 0.78rem;">
-                                <?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>
-                            </span>
-                            <?php if ($laDonSi): ?>
-                                <span class="badge bg-light text-secondary border fw-normal" style="font-size: 0.75rem;">
-                                    Sỉ (≥ 500 kg)
-                                </span>
-                            <?php endif; ?>
-                            <small class="text-muted ms-1"
-                                style="font-size: 0.75rem;"><?= dinh_dang_ngay($dh['ngay_tao']) ?></small>
-                        </div>
-                        <div>
-                            <?php if ($laDonMoi): ?>
-                                <span class="badge bg-danger text-white fw-bold px-2 py-0.5" style="font-size: 0.72rem;">
-                                    <i class="bi bi-bell-fill me-0.5"></i>MỚI
-                                </span>
-                            <?php elseif ($dh['trang_thai'] === 'da_bao_gia' && $vaiTro === 'nguoi_mua'): ?>
-                                <span class="badge bg-primary text-white fw-bold px-2 py-0.5" style="font-size: 0.72rem;">
-                                    GIÁ MỚI
-                                </span>
-                            <?php else: ?>
-                                <span class="badge bg-<?= $trangThaiInfo['mau'] ?> px-2 py-0.5" style="font-size: 0.72rem;">
-                                    <?= $trangThaiInfo['nhan'] ?>
-                                </span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
+                $coTheQDKho = co_the_quy_doi_don_vi($dh['don_vi'], $dh['don_vi_san_luong']);
+                $soLuongQuyDoiKho = quy_doi_don_vi($dh['so_luong'], $dh['don_vi'], $dh['don_vi_san_luong']);
+                $khoKhongDu = ($tabHienTai === 'dang_xu_ly' && $coTheQDKho && $soLuongQuyDoiKho > (float) ($dh['san_luong_kho'] ?? 0));
+                $khacQuyCach = ($tabHienTai === 'dang_xu_ly' && !$coTheQDKho);
+                $tenSpSafe = htmlspecialchars(addslashes(str_replace(["\r", "\n"], [' ', ' '], $dh['ten_san_pham'] ?? '')), ENT_QUOTES, 'UTF-8');
+                $ghiChuSafe = htmlspecialchars(addslashes(str_replace(["\r", "\n"], [' ', ' '], $dh['ghi_chu'] ?? '')), ENT_QUOTES, 'UTF-8');
+                $thongTinGhiChu = phan_tich_ghi_chu_don_hang($dh['ghi_chu'] ?? '');
 
+                $maDonDayDu = 'DH' . str_pad($dh['ma_don_hang'], 4, '0', STR_PAD_LEFT);
+                $searchData = mb_strtolower(trim(
+                    $maDonDayDu . ' ' .
+                    '#' . $dh['ma_don_hang'] . ' ' .
+                    ($dh['ten_san_pham'] ?? '') . ' ' .
+                    ($tenDoiTac ?? '') . ' ' .
+                    ($sdtDoiTac ?? '') . ' ' .
+                    $diaChiNguoiMuaText . ' ' .
+                    $diaChiNongHoText . ' ' .
+                    ($dh['ghi_chu'] ?? '') . ' ' .
+                    ($dh['don_vi'] ?? '') . ' ' .
+                    ($trangThaiInfo['nhan'] ?? '')
+                ), 'UTF-8');
+                ?>
+                <div class="nh-item-don-hang-mobile card mb-3 border shadow-sm"
+                    data-search="<?= htmlspecialchars($searchData, ENT_QUOTES, 'UTF-8') ?>"
+                    style="border-radius: 15px !important;">
                     <div class="card-body p-3">
-                        <!-- Hàng 1: Ảnh nông sản + Tên + Sản lượng đặt mua -->
-                        <div class="d-flex align-items-center gap-2.5 mb-2.5 pb-2 border-bottom">
+                        <!-- Hàng 1: Nhãn trạng thái bên trái + ngày đặt bên phải -->
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <div>
+                                <?php if ($laDonMoi): ?>
+                                    <span class="badge bg-danger text-white px-2 py-0.5 fw-bold" style="font-size: 0.8rem;">
+                                        MỚI
+                                    </span>
+                                <?php elseif ($dh['trang_thai'] === 'da_bao_gia' && $vaiTro === 'nguoi_mua'): ?>
+                                    <span class="badge bg-primary text-white px-2 py-0.5 fw-bold" style="font-size: 0.8rem;">
+                                        GIÁ MỚI
+                                    </span>
+                                <?php else: ?>
+                                    <span class="badge bg-<?= $trangThaiInfo['mau'] ?> px-2 py-0.5 fw-bold"
+                                        style="font-size: 0.8rem;">
+                                        <?= $trangThaiInfo['nhan'] ?>
+                                    </span>
+                                <?php endif; ?>
+                                <?php if ($khoKhongDu && $vaiTro === 'nong_ho'): ?>
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1"
+                                        style="font-size: 0.85rem;">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Vườn không đủ hàng (còn
+                                        <?= dinh_dang_so_luong($dh['san_luong_kho']) ?>             <?= $dh['don_vi_san_luong'] ?>)
+                                    </span>
+                                <?php elseif ($khacQuyCach && $vaiTro === 'nong_ho'): ?>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1"
+                                        style="font-size: 0.85rem;" title="Đơn vị khách đặt khác đơn vị vườn đang để">
+                                        <i class="bi bi-info-circle-fill me-1"></i>Khác đơn vị
+                                        (<?= htmlspecialchars($dh['don_vi']) ?> vs <?= htmlspecialchars($dh['don_vi_san_luong']) ?>)
+                                    </span>
+                                <?php endif; ?>
+                            </div>
+                            <span class="text-muted small">
+                                Ngày đặt: <strong><?= dinh_dang_ngay($dh['ngay_tao']) ?></strong>
+                            </span>
+                        </div>
+
+                        <!-- Hàng 2: Ảnh + Tên nông sản -->
+                        <div class="d-flex align-items-center gap-2.5 mb-2">
                             <img src="<?= $anhHienThi ?>" alt="<?= htmlspecialchars($dh['ten_san_pham']) ?>"
-                                class="rounded-3 border flex-shrink-0" style="width: 58px; height: 58px; object-fit: cover;"
+                                class="rounded-3 border flex-shrink-0" style="width: 44px; height: 44px; object-fit: cover;"
                                 onerror="this.src='assets/images/nong_san_mac_dinh.svg'">
                             <div class="flex-grow-1 min-w-0">
-                                <h6 class="fw-bold mb-1 text-dark text-truncate" style="font-size: 0.98rem;">
+                                <h2 class="h6 fw-bold text-dark mb-0 text-truncate">
                                     <?= htmlspecialchars($dh['ten_san_pham']) ?>
-                                </h6>
-                                <div class="small text-muted mb-0.5">
-                                    Số lượng: <strong class="text-dark fs-6"><?= dinh_dang_so_luong($dh['so_luong']) ?>
-                                        <?= htmlspecialchars($dh['don_vi']) ?></strong>
-                                    <?php if ($laDonSi): ?>
-                                        <span class="badge bg-light text-secondary border ms-1" style="font-size: 0.7rem;">Sỉ (≥ 500
-                                            kg)</span>
-                                    <?php endif; ?>
-                                </div>
+                                </h2>
+                                <?php if ($thongTinGhiChu['la_dat_truoc']): ?>
+                                    <div class="mt-1">
+                                        <?= nhan_dat_truoc_mua_vu_badge($thongTinGhiChu['chi_tiet']) ?>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         </div>
 
-                        <!-- HÀNG 2: KHU VỰC THỂ HIỆN GIÁ & NHẤN MẠNH GIÁ CHỐT CUỐI CÙNG -->
-                        <?php if ($daChotGia): ?>
-                            <!-- KHUNG GIÁ CHỐT HỢP ĐỒNG CUỐI CÙNG (DÀNH CHO ĐƠN ĐÃ CHỐT HOẶC HOÀN THÀNH) -->
-                            <div class="nh-final-deal-box mb-2.5">
-                                <div class="d-flex align-items-center justify-content-between mb-1">
-                                    <span class="nh-final-deal-badge">Giá chốt</span>
-                                    <?php if ($coGiamGia): ?>
-                                        <span class="nh-discount-tag fw-bold">
-                                            Giảm <?= $phanTramGiam ?>%
-                                        </span>
-                                    <?php endif; ?>
-                                </div>
-                                <div class="d-flex align-items-baseline justify-content-between">
-                                    <div>
-                                        <small class="text-muted d-block" style="font-size: 0.75rem;">Đơn giá chốt:</small>
-                                        <strong class="fs-6"><?= dinh_dang_tien($dh['gia']) ?></strong>
-                                        <span class="text-muted fw-bold">/<?= htmlspecialchars($dh['don_vi_gia']) ?></span>
-                                        <?php if ($coGiamGia): ?>
-                                            <del class="text-muted ms-1" style="font-size: 0.78rem;">
-                                                <?= dinh_dang_tien($giaGoc) ?>
-                                            </del>
-                                        <?php endif; ?>
-                                    </div>
-                                    <div class="text-end">
-                                        <small class="text-muted d-block" style="font-size: 0.75rem;">Tổng tiền chốt cuối:</small>
-                                        <div class="nh-final-deal-price">
-                                            <?= dinh_dang_tien($tongTien) ?>
-                                        </div>
-                                    </div>
-                                </div>
-                                <?php if ($coGiamGia && $tongTietKiem > 0): ?>
-                                    <div class="mt-2 pt-1.5 border-top border-success border-opacity-25 text-success small d-flex flex-wrap justify-content-between align-items-center gap-1"
-                                        style="font-size: 0.8rem;">
-                                        <span>Nông hộ đã giảm: <strong>-<?= dinh_dang_tien($mucGiamMoiDonVi) ?>
-                                                đ/<?= htmlspecialchars($dh['don_vi_gia']) ?></strong>
-                                            (<strong>-<?= $phanTramGiam ?>%</strong>)</span>
-                                        <span>Tiết kiệm: <strong class="fs-6"><?= dinh_dang_tien($tongTietKiem) ?> đ</strong></span>
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-                        <?php else: ?>
-                            <!-- KHUNG GIÁ ĐANG THƯƠNG LƯỢNG / BÁO LẠI -->
-                            <div class="bg-light p-2.5 rounded-3 border mb-2.5">
-                                <div class="d-flex justify-content-between align-items-baseline">
-                                    <div>
-                                        <small class="text-muted d-block" style="font-size: 0.75rem;">
-                                            <?= $dh['trang_thai'] === 'da_bao_gia' ? 'Giá Nông Hộ báo lại:' : 'Mức giá đề xuất:' ?>
-                                        </small>
-                                        <strong class="text-success fs-6"><?= dinh_dang_tien($dh['gia']) ?></strong>
-                                        <span class="text-muted fw-bold">/<?= htmlspecialchars($dh['don_vi_gia']) ?></span>
-                                        <?php if ($coGiamGia): ?>
-                                            <del class="text-muted ms-1" style="font-size: 0.78rem;">
-                                                <?= dinh_dang_tien($giaGoc) ?>
-                                            </del>
-                                        <?php endif; ?>
-                                    </div>
-                                    <div class="text-end">
-                                        <small class="text-muted d-block" style="font-size: 0.75rem;">Thành tiền tạm tính:</small>
-                                        <h5 class="fw-bold text-success mb-0" style="font-size: 1.25rem;">
-                                            <?= dinh_dang_tien($tongTien) ?>
-                                        </h5>
-                                    </div>
-                                </div>
-                                <?php if ($coGiamGia && $tongTietKiem > 0): ?>
-                                    <div class="mt-2 pt-1.5 border-top border-success-subtle small text-success d-flex flex-wrap justify-content-between align-items-center gap-1"
-                                        style="font-size: 0.8rem;">
-                                        <span>Nông hộ đã giảm: <strong>-<?= dinh_dang_tien($mucGiamMoiDonVi) ?>
-                                                đ/<?= htmlspecialchars($dh['don_vi_gia']) ?></strong>
-                                            (<strong>-<?= $phanTramGiam ?>%</strong>)</span>
-                                        <span>Tiết kiệm: <strong class="fs-6"><?= dinh_dang_tien($tongTietKiem) ?> đ</strong></span>
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-                        <?php endif; ?>
+                        <!-- Hàng 3: Dòng thông số gọn gàng: Số lượng | Đơn giá | Nông hộ giảm (nếu có) | Thành tiền -->
+                        <div class="small text-muted mb-2">
+                            Số lượng: <strong class="text-dark fs-6"><?= dinh_dang_so_luong($dh['so_luong']) ?>
+                                <?= htmlspecialchars($dh['don_vi']) ?></strong> |
+                            Đơn giá: <strong
+                                class="text-dark"><?= dinh_dang_tien($dh['gia']) ?></strong>/<?= htmlspecialchars($dh['don_vi_gia']) ?>
+                            <?php if ($coGiam): ?>
+                                | Nông hộ giảm: <strong class="text-danger">-<?= dinh_dang_tien($soTienGiam) ?></strong>
+                            <?php endif; ?>
+                            | Thành tiền: <strong class="text-success fs-6"><?= dinh_dang_tien($tongTien) ?></strong>
+                        </div>
 
-                        <!-- Hàng 3: Đối tác giao dịch & Nút gọi điện 1 chạm -->
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div class="min-w-0" style="max-width: 65%;">
-                                <small class="text-muted d-block" style="font-size: 0.75rem;">Đối tác giao dịch:</small>
-                                <div class="fw-bold text-dark text-truncate" style="font-size: 0.9rem;">
-                                    <?= htmlspecialchars($tenDoiTac) ?>
+                        <!-- Hàng 4: Người mua / Đối tác & Địa chỉ đồng bộ 2 bên -->
+                        <div class="small text-muted mb-3">
+                            <div><?= $vaiTro === 'nong_ho' ? 'Người mua:' : 'Nhà vườn:' ?> <strong class="text-dark"><?= htmlspecialchars($tenDoiTac) ?></strong></div>
+                            <?php if (!empty($diaChiDoiTacText)): ?>
+                                <div class="mt-0.5 text-secondary">
+                                    Địa chỉ: <span class="fw-semibold text-dark"><?= htmlspecialchars($diaChiDoiTacText) ?></span>
                                 </div>
-                            </div>
-                            <!-- NÚT GỌI ĐIỆN 1 CHẠM TRỰC DIỆN -->
+                            <?php endif; ?>
+                            <?php if ($thongTinGhiChu['ghi_chu_con_lai'] !== ''): ?>
+                                <div class="mt-0.5 text-secondary">Ghi chú: <span
+                                        class="fw-semibold text-dark"><?= htmlspecialchars($thongTinGhiChu['ghi_chu_con_lai']) ?></span></div>
+                            <?php endif; ?>
+                        </div>
+
+                        <!-- Hàng 5: Nút liên hệ full-width dạng viên thuốc -->
+                        <?php if (!empty($sdtDoiTac)): ?>
                             <a href="tel:<?= htmlspecialchars($sdtDoiTac) ?>"
-                                class="btn btn-sm btn-outline-success py-1 px-2.5 rounded-pill fw-bold d-inline-flex align-items-center gap-1 shadow-sm"
-                                style="font-size: 0.8rem;">
-                                <i class="bi bi-telephone-fill"></i> Gọi <?= htmlspecialchars($sdtDoiTac) ?>
+                                class="btn btn-outline-success w-100 py-2 fw-bold rounded-pill d-flex align-items-center justify-content-center mb-2 shadow-xs"
+                                style="font-size: 0.88rem;">
+                                <i class="bi bi-telephone-fill me-1.5"></i>
+                                <span>Liên hệ: <?= htmlspecialchars($sdtDoiTac) ?></span>
                             </a>
-                        </div>
-
-                        <!-- Ghi chú / Điều kiện ưu đãi sỉ nếu có -->
-                        <?php if (!empty($dh['ghi_chu'])): ?>
-                            <div class="p-2 rounded bg-light border mb-2.5 small text-muted">
-                                <i class="bi bi-chat-left-dots text-primary me-1"></i>
-                                <span class="fw-semibold text-dark"><?= htmlspecialchars($dh['ghi_chu']) ?></span>
-                            </div>
                         <?php endif; ?>
 
-                        <!-- Hàng 4: Các nút hành động to rõ, dễ bấm ngón tay -->
+                        <!-- Hàng 6: Các nút hành động thao tác -->
                         <div class="d-flex flex-wrap gap-1.5 justify-content-end pt-2 border-top">
                             <?php if ($tabHienTai === 'dang_xu_ly'): ?>
                                 <?php if ($vaiTro === 'nong_ho' && $dh['trang_thai'] === 'moi'): ?>
-                                    <button type="button" class="btn btn-sm btn-success px-2.5 py-1.5 fw-bold rounded-pill flex-grow-1"
-                                        onclick="moModalChotDon(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>', '<?= htmlspecialchars(addslashes($dh['ten_san_pham'])) ?>', '<?= htmlspecialchars($dh['don_vi_gia']) ?>', <?= (float) $dh['gia'] ?>, <?= (float) $dh['so_luong'] ?>, '<?= htmlspecialchars($dh['don_vi']) ?>', <?= $giaGoc ?>, '<?= htmlspecialchars(addslashes($dh['ghi_chu'] ?? '')) ?>')">
-                                        <i class="bi bi-check-lg me-1"></i>Chốt Đơn
+                                    <?php if ($khoKhongDu): ?>
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-danger px-3 py-2 fw-bold flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1"
+                                            style="border-radius: 12px !important; min-height: 42px;"
+                                            onclick="hienThiToast('warning', 'Vườn không đủ hàng', 'Số lượng còn lại trong vườn hiện không đủ để chốt đơn này. Bạn hãy cập nhật lại số lượng, báo giá lại hoặc hủy đơn.')">
+                                            <i class="bi bi-exclamation-triangle-fill"></i>
+                                            <span>Không Đủ Hàng</span>
+                                        </button>
+                                    <?php else: ?>
+                                        <button type="button"
+                                            class="btn btn-sm btn-clean px-3 py-2 fw-bold flex-grow-1 shadow-sm d-inline-flex align-items-center justify-content-center gap-1"
+                                            style="border-radius: 12px !important; min-height: 42px;"
+                                            onclick="moModalChotDon(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>', '<?= $tenSpSafe ?>', '<?= htmlspecialchars($dh['don_vi_gia']) ?>', <?= (float) $dh['gia'] ?>, <?= (float) $dh['so_luong'] ?>, '<?= htmlspecialchars($dh['don_vi']) ?>', '<?= $ghiChuSafe ?>', <?= $tongTien ?>, <?= $tienHangCoSo ?>, <?= (float) ($dh['san_luong_kho'] ?? 0) ?>, '<?= htmlspecialchars($dh['don_vi_san_luong'] ?? 'kg') ?>')">
+                                            <i class="bi bi-check-circle-fill"></i>
+                                            <span>Chốt Đơn</span>
+                                        </button>
+                                    <?php endif; ?>
+                                    <button type="button"
+                                        class="btn btn-sm btn-warning text-dark px-3 py-2 fw-bold shadow-sm d-inline-flex align-items-center justify-content-center gap-1"
+                                        style="border-radius: 12px !important; min-height: 42px;"
+                                        onclick="moModalBaoGia(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>', '<?= $tenSpSafe ?>', '<?= htmlspecialchars($dh['don_vi_gia']) ?>', <?= (float) $dh['gia'] ?>, <?= (float) $dh['so_luong'] ?>, '<?= htmlspecialchars($dh['don_vi']) ?>', '<?= $ghiChuSafe ?>', <?= $tongTien ?>, <?= $tienHangCoSo ?>)">
+                                        <i class="bi bi-pencil-square"></i>
+                                        <span>Báo Giá Lại</span>
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-warning text-dark px-2.5 py-1.5 fw-bold rounded-pill"
-                                        onclick="moModalBaoGia(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>', '<?= htmlspecialchars(addslashes($dh['ten_san_pham'])) ?>', '<?= htmlspecialchars($dh['don_vi_gia']) ?>', <?= (float) $dh['gia'] ?>, <?= (float) $dh['so_luong'] ?>, '<?= htmlspecialchars($dh['don_vi']) ?>', <?= $giaGoc ?>, '<?= htmlspecialchars(addslashes($dh['ghi_chu'] ?? '')) ?>')">
-                                        <i class="bi bi-cash-stack me-1"></i>Báo Giá Lại
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-danger px-2.5 py-1.5 rounded-pill"
-                                        title="Từ chối/Hủy"
+                                    <button type="button"
+                                        class="btn btn-sm btn-outline-danger px-2.5 py-2 fw-bold d-inline-flex align-items-center justify-content-center"
+                                        style="border-radius: 12px !important; min-width: 42px; min-height: 42px;" title="Từ chối / Hủy đơn"
                                         onclick="xacNhanHuyDon(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>')">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
                                 <?php elseif ($vaiTro === 'nguoi_mua' && $dh['trang_thai'] === 'da_bao_gia'): ?>
-                                    <button type="button" class="btn btn-sm btn-success px-2.5 py-1.5 fw-bold rounded-pill flex-grow-1"
+                                    <button type="button"
+                                        class="btn btn-sm btn-clean px-3 py-1.5 fw-bold flex-grow-1 shadow-sm d-inline-flex align-items-center justify-content-center gap-1"
+                                        style="border-radius: 12px !important;"
                                         onclick="xacNhanDonHang(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>')">
-                                        <i class="bi bi-check-lg me-1"></i>Đồng Ý Giá Mới
+                                        <i class="bi bi-check-circle-fill"></i>
+                                        <span>Đồng Ý Giá Mới</span>
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-danger px-2.5 py-1.5 rounded-pill"
+                                    <button type="button"
+                                        class="btn btn-sm btn-outline-danger px-3 py-1.5 fw-bold d-inline-flex align-items-center justify-content-center gap-1"
+                                        style="border-radius: 12px !important;"
                                         onclick="xacNhanHuyDon(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>')">
-                                        <i class="bi bi-x-lg me-1"></i>Hủy
+                                        <i class="bi bi-x-lg"></i>
+                                        <span>Hủy</span>
                                     </button>
                                 <?php else: ?>
-                                    <span class="text-muted small py-1.5 me-auto" style="font-size: 0.78rem;">Đang chờ đối tác phản hồi...</span>
-                                    <button type="button" class="btn btn-sm btn-outline-danger px-2.5 py-1.5 rounded-pill" title="Hủy đơn"
+                                    <span class="text-muted small py-1.5 me-auto" style="font-size: 0.84rem;">Đang chờ <?= $vaiTro === 'nong_ho' ? 'người mua' : 'nhà vườn' ?> trả lời...</span>
+                                    <button type="button" class="btn btn-sm btn-outline-danger px-2.5 py-1.5 fw-bold"
+                                        style="border-radius: 12px !important;" title="Hủy đơn"
                                         onclick="xacNhanHuyDon(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>')">
-                                        <i class="bi bi-x-lg me-1"></i>Hủy
+                                        Hủy
                                     </button>
                                 <?php endif; ?>
 
                             <?php elseif ($tabHienTai === 'da_xac_nhan'): ?>
                                 <?php if ($vaiTro === 'nong_ho'): ?>
-                                    <button type="button" class="btn btn-sm btn-clean px-3.5 py-2 fw-bold rounded-pill w-100 shadow-sm"
+                                    <button type="button"
+                                        class="btn btn-sm btn-clean px-3.5 py-2 fw-bold w-100 shadow-sm d-inline-flex align-items-center justify-content-center gap-1.5"
+                                        style="border-radius: 12px !important;"
                                         onclick="xacNhanHoanThanh(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>')">
-                                        <i class="bi bi-check2-all me-1"></i>Giao Hàng Xong
+                                        <i class="bi bi-box-seam-fill"></i>
+                                        <span>Giao Hàng Xong</span>
                                     </button>
                                 <?php else: ?>
                                     <span class="text-success fw-bold small py-1.5 me-auto">
-                                        <i class="bi bi-truck me-1"></i>Đơn đã chốt giá - Đang giao nhận ngoài vườn
+                                        Đơn đã chốt giá - Đang giao nhận ngoài vườn
                                     </span>
                                 <?php endif; ?>
                             <?php else: ?>
@@ -453,70 +374,83 @@ $dangLoc = !empty($boLoc['tu_khoa'])
                 <table class="table align-middle table-hover mb-0">
                     <thead>
                         <tr class="table-light">
-                            <th>Mã Đơn</th>
+                            <th>Ngày Đặt</th>
                             <th style="min-width: 220px;">Nông Sản</th>
                             <th>Số Lượng</th>
-                            <th style="min-width: 190px;">Mức Giá Thỏa Thuận</th>
+                            <th style="min-width: 190px;">Giá Mua Bán</th>
                             <th style="min-width: 170px;">Thành Tiền</th>
-                            <th>Đối Tác</th>
+                            <th><?= $vaiTro === 'nong_ho' ? 'Người Mua' : 'Nhà Vườn' ?></th>
                             <th>Trạng Thái</th>
                             <th class="text-end" style="min-width: 200px;">Thao Tác</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($dsDonHang as $dh):
-                            $tongTien = (float) $dh['gia'] * (float) $dh['so_luong'];
+                            $tienHangCoSo = round((float) $dh['gia'] * (float) $dh['so_luong']);
+                            $tongTien = (!empty($dh['tong_tien']) && (float) $dh['tong_tien'] > 0)
+                                ? (float) $dh['tong_tien']
+                                : $tienHangCoSo;
+
+                            $soTienGiam = ($tienHangCoSo > $tongTien) ? round($tienHangCoSo - $tongTien) : 0;
+                            $coGiam = ($soTienGiam > 0);
+
                             $anhHienThi = duong_dan_anh_sp($dh['anh_san_pham'] ?? ($dh['anh'] ?? ''));
                             $trangThaiInfo = TRANG_THAI_DON[$dh['trang_thai']] ?? ['nhan' => $dh['trang_thai'], 'mau' => 'secondary'];
                             $laDonMoi = ($dh['trang_thai'] === 'moi');
 
-                            // Nhận diện đơn sỉ số lượng lớn
-                            $laDonSi = ($dh['don_vi'] === 'tấn')
-                                || ($dh['don_vi'] === 'tạ' && $dh['so_luong'] >= 5)
-                                || ($dh['don_vi'] === 'kg' && $dh['so_luong'] >= 500)
-                                || ($dh['so_luong'] >= 500);
-
-                            // Tính toán ưu đãi giảm giá sỉ (nếu có so với giá ban đầu hoặc giá niêm yết gốc)
-                            $giaGoc = 0;
-                            if (!empty($dh['gia_ban_dau']) && (float) $dh['gia_ban_dau'] > (float) $dh['gia']) {
-                                $giaGoc = (float) $dh['gia_ban_dau'];
-                            } elseif (!empty($dh['gia_goc_sp']) && (float) $dh['gia_goc_sp'] > (float) $dh['gia']) {
-                                $giaGoc = (float) $dh['gia_goc_sp'];
-                            }
-                            $coGiamGia = ($giaGoc > 0 && $giaGoc > (float) $dh['gia']);
-                            $mucGiamMoiDonVi = $coGiamGia ? ($giaGoc - (float) $dh['gia']) : 0;
-                            $tongTietKiem = $coGiamGia ? ($mucGiamMoiDonVi * (float) $dh['so_luong']) : 0;
-                            $phanTramGiam = $coGiamGia ? round(($mucGiamMoiDonVi / $giaGoc) * 100) : 0;
-
                             $daChotGia = in_array($dh['trang_thai'], ['da_xac_nhan', 'hoan_thanh']);
+                            $coTheQDKho = co_the_quy_doi_don_vi($dh['don_vi'], $dh['don_vi_san_luong']);
+                            $soLuongQuyDoiKho = quy_doi_don_vi($dh['so_luong'], $dh['don_vi'], $dh['don_vi_san_luong']);
+                            $khoKhongDu = ($tabHienTai === 'dang_xu_ly' && $coTheQDKho && $soLuongQuyDoiKho > (float) ($dh['san_luong_kho'] ?? 0));
+                            $khacQuyCach = ($tabHienTai === 'dang_xu_ly' && !$coTheQDKho);
+                            $tenSpSafe = htmlspecialchars(addslashes(str_replace(["\r", "\n"], [' ', ' '], $dh['ten_san_pham'] ?? '')), ENT_QUOTES, 'UTF-8');
+                            $ghiChuSafe = htmlspecialchars(addslashes(str_replace(["\r", "\n"], [' ', ' '], $dh['ghi_chu'] ?? '')), ENT_QUOTES, 'UTF-8');
+                            $thongTinGhiChu = phan_tich_ghi_chu_don_hang($dh['ghi_chu'] ?? '');
+
+                            $sdtDoiTac = ($vaiTro === 'nong_ho') ? ($dh['sdt_nguoi_mua'] ?? '') : ($dh['sdt_nong_ho'] ?? '');
+                            $tenDoiTac = ($vaiTro === 'nong_ho') ? ($dh['ten_nguoi_mua'] ?? '') : ($dh['ten_nong_ho'] ?? '');
+                            $diaChiNguoiMuaText = dinh_dang_dia_chi_day_du(
+                                $dh['dia_chi_nguoi_mua'] ?? '',
+                                $dh['phuong_xa_nguoi_mua'] ?? '',
+                                $dh['tinh_nguoi_mua'] ?? ''
+                            );
+                            $diaChiNongHoText = dinh_dang_dia_chi_day_du(
+                                $dh['dia_chi_nong_ho'] ?? '',
+                                $dh['phuong_xa_nong_ho'] ?? '',
+                                $dh['tinh_nong_ho'] ?? ''
+                            );
+                            $maDonDayDu = 'DH' . str_pad($dh['ma_don_hang'], 4, '0', STR_PAD_LEFT);
+                            $searchData = mb_strtolower(trim(
+                                $maDonDayDu . ' ' .
+                                '#' . $dh['ma_don_hang'] . ' ' .
+                                ($dh['ten_san_pham'] ?? '') . ' ' .
+                                ($tenDoiTac ?? '') . ' ' .
+                                ($sdtDoiTac ?? '') . ' ' .
+                                $diaChiNguoiMuaText . ' ' .
+                                $diaChiNongHoText . ' ' .
+                                ($dh['ghi_chu'] ?? '') . ' ' .
+                                ($dh['don_vi'] ?? '') . ' ' .
+                                ($trangThaiInfo['nhan'] ?? '')
+                            ), 'UTF-8');
                             ?>
-                            <tr
-                                class="<?= $laDonMoi ? 'table-warning border-start border-4 border-danger' : ($daChotGia ? 'border-start border-3 border-success' : '') ?>">
+                            <tr class="nh-item-don-hang-desktop <?= $laDonMoi ? 'table-warning border-start border-4 border-danger' : ($daChotGia ? 'border-start border-3 border-success' : '') ?>"
+                                data-search="<?= htmlspecialchars($searchData, ENT_QUOTES, 'UTF-8') ?>">
                                 <td>
+                                    <div class="fw-bold text-dark fs-6 mb-1">
+                                        <?= dinh_dang_ngay($dh['ngay_tao']) ?>
+                                    </div>
                                     <div class="d-flex align-items-center gap-1 flex-wrap">
-                                        <span class="badge bg-light text-dark border fw-bold fs-6">
-                                            <?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>
-                                        </span>
-                                        <?php if ($laDonSi): ?>
-                                            <span class="badge bg-light text-secondary border fw-normal" style="font-size: 0.72rem;"
-                                                title="Đơn mua sỉ từ 500 kg trở lên">
-                                                Sỉ (≥ 500 kg)
-                                            </span>
-                                        <?php endif; ?>
                                         <?php if ($laDonMoi): ?>
                                             <span class="badge bg-danger text-white fw-bold shadow-sm px-2 py-0.5"
-                                                style="font-size: 0.72rem;">
-                                                <i class="bi bi-bell-fill me-0.5"></i>MỚI
+                                                style="font-size: 0.8rem;">
+                                                MỚI
                                             </span>
                                         <?php elseif ($dh['trang_thai'] === 'da_bao_gia' && $vaiTro === 'nguoi_mua'): ?>
                                             <span class="badge bg-primary text-white fw-bold shadow-sm px-2 py-0.5"
-                                                style="font-size: 0.72rem;">
+                                                style="font-size: 0.8rem;">
                                                 GIÁ MỚI
                                             </span>
                                         <?php endif; ?>
-                                    </div>
-                                    <div class="text-muted small mt-1">
-                                        <?= dinh_dang_ngay($dh['ngay_tao']) ?>
                                     </div>
                                 </td>
 
@@ -526,14 +460,19 @@ $dangLoc = !empty($boLoc['tu_khoa'])
                                             class="rounded border" style="width: 48px; height: 48px; object-fit: cover;"
                                             onerror="this.src='assets/images/nong_san_mac_dinh.svg'">
                                         <div>
-                                            <h6 class="fw-bold text-dark mb-0 text-truncate" style="max-width: 180px;">
+                                            <h2 class="h6 fw-bold text-dark mb-0 text-truncate" style="max-width: 180px;">
                                                 <?= htmlspecialchars($dh['ten_san_pham']) ?>
-                                            </h6>
-                                            <?php if (!empty($dh['ghi_chu'])): ?>
-                                                <div class="text-muted text-truncate small" style="max-width: 180px;"
-                                                    title="<?= htmlspecialchars($dh['ghi_chu']) ?>">
-                                                    <i
-                                                        class="bi bi-chat-left-dots text-primary me-1"></i><?= htmlspecialchars($dh['ghi_chu']) ?>
+                                            </h2>
+                                            <?php if ($thongTinGhiChu['la_dat_truoc']): ?>
+                                                <div class="mt-1">
+                                                    <?= nhan_dat_truoc_mua_vu_badge($thongTinGhiChu['chi_tiet']) ?>
+                                                </div>
+                                            <?php endif; ?>
+                                            <?php if ($thongTinGhiChu['ghi_chu_con_lai'] !== ''): ?>
+                                                <div class="text-secondary small mt-0.5" style="max-width: 220px;"
+                                                    title="<?= htmlspecialchars($thongTinGhiChu['ghi_chu_con_lai']) ?>">
+                                                    Ghi chú: <span
+                                                        class="fw-semibold text-dark"><?= htmlspecialchars($thongTinGhiChu['ghi_chu_con_lai']) ?></span>
                                                 </div>
                                             <?php endif; ?>
                                         </div>
@@ -543,58 +482,33 @@ $dangLoc = !empty($boLoc['tu_khoa'])
                                 <td>
                                     <strong class="text-dark fs-6"><?= dinh_dang_so_luong($dh['so_luong']) ?></strong>
                                     <span class="text-muted fw-bold"><?= htmlspecialchars($dh['don_vi']) ?></span>
-                                    <?php if ($laDonSi): ?>
-                                        <div class="small text-muted" style="font-size: 0.75rem;">Sỉ (≥ 500 kg)</div>
+                                    <?php if ($khoKhongDu && $vaiTro === 'nong_ho'): ?>
+                                        <div class="badge bg-danger-subtle text-danger border border-danger-subtle mt-1 text-wrap text-start"
+                                            style="font-size: 0.85rem;">
+                                            <i class="bi bi-exclamation-triangle-fill me-1"></i>Không đủ hàng (còn
+                                            <?= dinh_dang_so_luong($dh['san_luong_kho']) ?>             <?= $dh['don_vi_san_luong'] ?>)
+                                        </div>
+                                    <?php elseif ($khacQuyCach && $vaiTro === 'nong_ho'): ?>
+                                        <div class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle mt-1 text-wrap text-start"
+                                            style="font-size: 0.85rem;" title="Đơn vị khách đặt khác đơn vị vườn đang để">
+                                            <i class="bi bi-info-circle-fill me-1"></i>Khác đơn vị
+                                            (<?= htmlspecialchars($dh['don_vi']) ?> vs
+                                            <?= htmlspecialchars($dh['don_vi_san_luong']) ?>)
+                                        </div>
                                     <?php endif; ?>
                                 </td>
 
                                 <td>
-                                    <?php if ($daChotGia): ?>
-                                        <div class="p-2 rounded-3 bg-success bg-opacity-10 border border-success-subtle">
-                                            <div class="d-flex align-items-center justify-content-between gap-1 mb-1">
-                                                <span class="badge bg-success text-white py-0.5 px-1.5 fw-bold"
-                                                    style="font-size: 0.7rem;">
-                                                    GIÁ CHỐT
-                                                </span>
-                                                <?php if ($coGiamGia): ?>
-                                                    <span class="nh-discount-tag fw-bold" style="font-size: 0.72rem;">
-                                                        -<?= $phanTramGiam ?>%
-                                                    </span>
-                                                <?php endif; ?>
-                                            </div>
-                                            <div class="fw-bold text-success fs-6">
-                                                <?= dinh_dang_tien($dh['gia']) ?>
-                                                <span
-                                                    class="text-muted small fw-normal">/<?= htmlspecialchars($dh['don_vi_gia']) ?></span>
-                                            </div>
-                                            <?php if ($coGiamGia): ?>
-                                                <div class="text-muted small" style="font-size: 0.75rem;">
-                                                    Gốc: <del><?= dinh_dang_tien($giaGoc) ?></del>
-                                                </div>
-                                                <div class="text-success fw-semibold" style="font-size: 0.72rem;">
-                                                    Giảm: -<?= dinh_dang_tien($mucGiamMoiDonVi) ?>
-                                                    đ/<?= htmlspecialchars($dh['don_vi_gia']) ?>
-                                                </div>
-                                            <?php endif; ?>
+                                    <?php if ($dh['gia'] > 0): ?>
+                                        <div>
+                                            <strong class="text-success fs-6"><?= dinh_dang_tien($dh['gia']) ?></strong>
+                                            <span
+                                                class="text-muted small fw-normal">/<?= htmlspecialchars($dh['don_vi_gia']) ?></span>
                                         </div>
                                     <?php else: ?>
-                                        <?php if ($dh['gia'] > 0): ?>
-                                            <div>
-                                                <strong class="text-success fs-6"><?= dinh_dang_tien($dh['gia']) ?></strong>
-                                                <span class="text-muted fw-bold">/<?= htmlspecialchars($dh['don_vi_gia']) ?></span>
-                                                <?php if ($coGiamGia): ?>
-                                                    <div class="text-muted small" style="font-size: 0.75rem;">
-                                                        Gốc: <del><?= dinh_dang_tien($giaGoc) ?></del>
-                                                    </div>
-                                                    <span class="nh-discount-tag fw-bold mt-1 d-inline-block" style="font-size: 0.72rem;">
-                                                        -<?= $phanTramGiam ?>% (-<?= dinh_dang_tien($mucGiamMoiDonVi) ?> đ)
-                                                    </span>
-                                                <?php endif; ?>
-                                            </div>
-                                        <?php else: ?>
-                                            <span class="badge bg-warning bg-opacity-25 text-dark border border-warning fs-6">Chờ báo
-                                                giá</span>
-                                        <?php endif; ?>
+                                        <span
+                                            class="badge bg-warning bg-opacity-25 text-dark border border-warning fs-6 rounded-pill nh-card-quote">Chờ
+                                            báo giá</span>
                                     <?php endif; ?>
                                 </td>
 
@@ -603,38 +517,49 @@ $dangLoc = !empty($boLoc['tu_khoa'])
                                         <h6 class="fw-bold text-success mb-0 fs-5">
                                             <?= dinh_dang_tien($tongTien) ?>
                                         </h6>
-                                        <?php if ($coGiamGia && $tongTietKiem > 0): ?>
-                                            <small class="text-success d-block fw-semibold mt-1" style="font-size: 0.75rem;">
-                                                Tiết kiệm: <?= dinh_dang_tien($tongTietKiem) ?> đ (-<?= $phanTramGiam ?>%)
-                                            </small>
-                                        <?php endif; ?>
                                     <?php else: ?>
                                         <strong class="text-dark fs-6"><?= dinh_dang_tien($tongTien) ?></strong>
-                                        <?php if ($coGiamGia && $tongTietKiem > 0): ?>
-                                            <small class="text-success d-block fw-semibold mt-1" style="font-size: 0.75rem;">
-                                                Tiết kiệm: <?= dinh_dang_tien($tongTietKiem) ?> đ (-<?= $phanTramGiam ?>%)
-                                            </small>
-                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                    <?php if ($coGiam): ?>
+                                        <small class="text-danger d-block fw-semibold mt-0.5" style="font-size: 0.85rem;">
+                                            Nông hộ giảm: -<?= dinh_dang_tien($soTienGiam) ?>
+                                        </small>
                                     <?php endif; ?>
                                 </td>
 
                                 <td>
                                     <?php if ($vaiTro === 'nong_ho'): ?>
-                                        <div class="fw-bold text-dark text-truncate" style="max-width: 180px;">
+                                        <div class="fw-bold text-dark text-truncate" style="max-width: 210px;">
                                             <?= htmlspecialchars($dh['ten_nguoi_mua']) ?>
                                         </div>
+                                        <?php if (!empty($diaChiNguoiMuaText)): ?>
+                                            <div class="text-muted small text-truncate mt-0.5" style="max-width: 220px;"
+                                                title="<?= htmlspecialchars($diaChiNguoiMuaText) ?>">
+                                                <i class="bi bi-geo-alt-fill text-danger me-1"
+                                                    style="font-size: 0.72rem;"></i><?= htmlspecialchars($diaChiNguoiMuaText) ?>
+                                            </div>
+                                        <?php endif; ?>
                                         <div class="mt-1">
-                                            <a href="#" class="nh-phone-badge text-decoration-none">
-                                                <i class="bi bi-telephone-fill"></i><?= htmlspecialchars($dh['sdt_nguoi_mua']) ?>
+                                            <a href="tel:<?= htmlspecialchars($dh['sdt_nguoi_mua']) ?>"
+                                                class="nh-phone-badge text-decoration-none">
+                                                Gọi <?= htmlspecialchars($dh['sdt_nguoi_mua']) ?>
                                             </a>
                                         </div>
                                     <?php else: ?>
-                                        <div class="fw-bold text-dark text-truncate" style="max-width: 180px;">
+                                        <div class="fw-bold text-dark text-truncate" style="max-width: 210px;">
                                             <?= htmlspecialchars($dh['ten_nong_ho']) ?>
                                         </div>
+                                        <?php if (!empty($diaChiNongHoText)): ?>
+                                            <div class="text-muted small text-truncate mt-0.5" style="max-width: 220px;"
+                                                title="Địa chỉ: <?= htmlspecialchars($diaChiNongHoText) ?>">
+                                                <i class="bi bi-geo-alt-fill text-danger me-1"
+                                                    style="font-size: 0.72rem;"></i><?= htmlspecialchars($diaChiNongHoText) ?>
+                                            </div>
+                                        <?php endif; ?>
                                         <div class="mt-1">
-                                            <a href="#" class="nh-phone-badge text-decoration-none">
-                                                <i class="bi bi-telephone-fill"></i><?= htmlspecialchars($dh['sdt_nong_ho']) ?>
+                                            <a href="tel:<?= htmlspecialchars($dh['sdt_nong_ho']) ?>"
+                                                class="nh-phone-badge text-decoration-none">
+                                                Gọi <?= htmlspecialchars($dh['sdt_nong_ho']) ?>
                                             </a>
                                         </div>
                                     <?php endif; ?>
@@ -650,32 +575,48 @@ $dangLoc = !empty($boLoc['tu_khoa'])
                                     <div class="d-inline-flex flex-wrap justify-content-end gap-1">
                                         <?php if ($tabHienTai === 'dang_xu_ly'): ?>
                                             <?php if ($vaiTro === 'nong_ho' && $dh['trang_thai'] === 'moi'): ?>
-                                                <button type="button" class="btn btn-sm btn-success px-3 py-1 fw-bold"
-                                                    onclick="moModalChotDon(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>', '<?= htmlspecialchars(addslashes($dh['ten_san_pham'])) ?>', '<?= htmlspecialchars($dh['don_vi_gia']) ?>', <?= (float) $dh['gia'] ?>, <?= (float) $dh['so_luong'] ?>, '<?= htmlspecialchars($dh['don_vi']) ?>', <?= $giaGoc ?>, '<?= htmlspecialchars(addslashes($dh['ghi_chu'] ?? '')) ?>')">
-                                                    <i class="bi bi-check-lg me-1"></i>Chốt Đơn
-                                                </button>
+                                                <?php if ($khoKhongDu): ?>
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-danger px-3 py-1 fw-bold d-inline-flex align-items-center gap-1"
+                                                        style="border-radius: 15px !important;"
+                                                        onclick="hienThiToast('warning', 'Vườn không đủ hàng', 'Số lượng còn lại trong vườn hiện không đủ để chốt đơn này. Bạn hãy cập nhật lại số lượng, báo giá lại hoặc hủy đơn.')">
+                                                        <i class="bi bi-exclamation-triangle-fill"></i>
+                                                        <span>Không Đủ Hàng</span>
+                                                    </button>
+                                                <?php else: ?>
+                                                    <button type="button" class="btn btn-sm btn-success px-3 py-1 fw-bold"
+                                                        style="border-radius: 15px !important;"
+                                                        onclick="moModalChotDon(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>', '<?= $tenSpSafe ?>', '<?= htmlspecialchars($dh['don_vi_gia']) ?>', <?= (float) $dh['gia'] ?>, <?= (float) $dh['so_luong'] ?>, '<?= htmlspecialchars($dh['don_vi']) ?>', '<?= $ghiChuSafe ?>', <?= $tongTien ?>, <?= $tienHangCoSo ?>, <?= (float) ($dh['san_luong_kho'] ?? 0) ?>, '<?= htmlspecialchars($dh['don_vi_san_luong'] ?? 'kg') ?>')">
+                                                        Chốt Đơn
+                                                    </button>
+                                                <?php endif; ?>
                                                 <button type="button" class="btn btn-sm btn-warning text-dark px-3 py-1 fw-bold"
-                                                    onclick="moModalBaoGia(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>', '<?= htmlspecialchars(addslashes($dh['ten_san_pham'])) ?>', '<?= htmlspecialchars($dh['don_vi_gia']) ?>', <?= (float) $dh['gia'] ?>, <?= (float) $dh['so_luong'] ?>, '<?= htmlspecialchars($dh['don_vi']) ?>', <?= $giaGoc ?>, '<?= htmlspecialchars(addslashes($dh['ghi_chu'] ?? '')) ?>')">
-                                                    <i class="bi bi-cash-stack me-1"></i>Báo Giá Lại / Giảm Sỉ
+                                                    style="border-radius: 15px !important;"
+                                                    onclick="moModalBaoGia(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>', '<?= $tenSpSafe ?>', '<?= htmlspecialchars($dh['don_vi_gia']) ?>', <?= (float) $dh['gia'] ?>, <?= (float) $dh['so_luong'] ?>, '<?= htmlspecialchars($dh['don_vi']) ?>', '<?= $ghiChuSafe ?>', <?= $tongTien ?>, <?= $tienHangCoSo ?>)">
+                                                    Báo Giá Lại
                                                 </button>
-                                                <button type="button" class="btn btn-sm btn-outline-danger px-2 py-1" title="Hủy đơn"
+                                                <button type="button" class="btn btn-sm btn-outline-danger fw-bold nh-icon-action-btn"
+                                                    title="Hủy đơn" aria-label="Hủy đơn hàng <?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>" style="border-radius: 15px !important;"
                                                     onclick="xacNhanHuyDon(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>')">
-                                                    <i class="bi bi-x-lg"></i>
+                                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                                                 </button>
                                             <?php elseif ($vaiTro === 'nguoi_mua' && $dh['trang_thai'] === 'da_bao_gia'): ?>
-                                                <button type="button" class="btn btn-sm btn-success px-3 py-1"
+                                                <button type="button" class="btn btn-sm btn-success px-3 py-1 fw-bold"
+                                                    style="border-radius: 15px !important;"
                                                     onclick="xacNhanDonHang(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>')">
-                                                    <i class="bi bi-check-lg me-1"></i>Đồng Ý Giá Mới
+                                                    Đồng Ý Giá Mới
                                                 </button>
-                                                <button type="button" class="btn btn-sm btn-outline-danger px-3 py-1"
+                                                <button type="button" class="btn btn-sm btn-outline-danger px-3 py-1 fw-bold"
+                                                    style="border-radius: 15px !important;"
                                                     onclick="xacNhanHuyDon(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>')">
-                                                    <i class="bi bi-x-lg"></i> Hủy
+                                                    Hủy
                                                 </button>
                                             <?php else: ?>
-                                                <span class="text-muted py-1 d-inline-block small me-2">Đang chờ phản hồi</span>
-                                                <button type="button" class="btn btn-sm btn-outline-danger px-2 py-1" title="Hủy đơn"
+                                                <span class="text-muted py-1 d-inline-block small me-2">Đang chờ <?= $vaiTro === 'nong_ho' ? 'người mua' : 'nhà vườn' ?> trả lời...</span>
+                                                <button type="button" class="btn btn-sm btn-outline-danger fw-bold nh-icon-action-btn"
+                                                    title="Hủy đơn" aria-label="Hủy đơn hàng <?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>" style="border-radius: 15px !important;"
                                                     onclick="xacNhanHuyDon(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>')">
-                                                    <i class="bi bi-x-lg"></i>
+                                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                                                 </button>
                                             <?php endif; ?>
 
@@ -684,12 +625,12 @@ $dangLoc = !empty($boLoc['tu_khoa'])
                                                 <button type="button"
                                                     class="btn btn-sm btn-clean px-3 py-1 fw-bold rounded-pill shadow-sm"
                                                     onclick="xacNhanHoanThanh(<?= $dh['ma_don_hang'] ?>, '<?= ma_hien_thi('don_hang', $dh['ma_don_hang']) ?>')">
-                                                    <i class="bi bi-check2-all me-1"></i>Giao Hàng Xong
+                                                    Giao Hàng Xong
                                                 </button>
                                             <?php else: ?>
                                                 <span
                                                     class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 rounded-pill fw-bold">
-                                                    <i class="bi bi-truck me-1"></i>Đang giao nhận ngoài vườn
+                                                    Đang giao nhận ngoài vườn
                                                 </span>
                                             <?php endif; ?>
                                         <?php else: ?>
@@ -706,158 +647,207 @@ $dangLoc = !empty($boLoc['tu_khoa'])
     <?php endif; ?>
 </div>
 
-<!-- MODAL BÁO GIÁ LẠI (TỰ NHẬP TIỀN HOẶC % MUỐN GIẢM) -->
+<!-- Hộp thoại nông hộ nhập giá báo lại cho người mua -->
 <div class="modal fade" id="modalBaoGiaNongHo" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow rounded-3">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px !important; overflow: hidden;">
             <form action="index.php?trang=don_hang_bao_gia" method="POST">
+                <?= the_csrf_input() ?>
                 <input type="hidden" name="ma_don_hang" id="bgMaDonHang">
-                <input type="hidden" name="gia_ban_dau" id="bgGiaBanDauInput">
-                <div class="modal-header py-2.5 bg-light border-bottom">
-                    <h6 class="modal-title fw-bold text-dark mb-0">Báo giá lại cho người mua</h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <input type="hidden" id="bgGiaBanDauInput">
+                <input type="hidden" id="bgTongTienInput">
+
+                <div class="modal-header py-3 px-3.5 border-bottom bg-transparent">
+                    <h6 class="modal-title fw-bold text-dark mb-0 fs-6">
+                        Báo giá lại
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
-                <div class="modal-body p-3">
-                    <!-- Thông tin đơn hàng -->
-                    <div class="p-2.5 bg-light rounded border mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="text-muted small">Đơn hàng: <strong id="bgMaHienThi"
-                                    class="text-dark"></strong></span>
-                            <span id="bgBadgeDonSi" class="badge bg-light text-secondary border d-none">Sỉ (≥ 500
-                                kg)</span>
+
+                <div class="modal-body p-3 p-sm-4">
+                    <!-- Thông tin tóm tắt đơn hàng -->
+                    <div class="p-3 bg-light rounded-3 border mb-3" style="border-radius: 14px !important;">
+                        <div class="d-flex justify-content-between align-items-center mb-1.5">
+                            <div class="fw-bold text-dark fs-6" id="bgTenSP"></div>
                         </div>
-                        <div class="fw-bold text-dark mb-1" id="bgTenSP"></div>
-                        <div class="row g-2 small text-muted">
-                            <div class="col-6">
-                                Đặt mua: <strong class="text-dark" id="bgSoLuongHienThi">0 kg</strong>
-                            </div>
-                            <div class="col-6">
-                                Giá niêm yết: <strong class="text-dark" id="bgGiaGocHienThi">0 đ/kg</strong>
-                            </div>
+                        <span id="bgMaHienThi" class="d-none"></span>
+                        <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
+                            <span>Đặt mua: <strong class="text-dark" id="bgSoLuongHienThi">0 kg</strong></span>
+                            <span class="text-muted opacity-50">|</span>
+                            <span>Đơn giá hiện tại: <strong class="text-dark" id="bgGiaGocHienThi">0
+                                    đ/kg</strong></span>
+                        </div>
+                        <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center small">
+                            <span class="text-muted">Tiền hàng ban đầu:</span>
+                            <strong class="text-dark fw-bold" id="bgTongTienBanDauHienThi">0 đ</strong>
                         </div>
                     </div>
 
-                    <!-- Ô tự nhập mức giảm (tiền hoặc %) -->
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark mb-1">Mức giảm muốn bớt (tùy chọn)</label>
-                        <div class="input-group">
-                            <input type="number" step="any" min="0" id="bgGiaTriGiam" class="form-control"
-                                placeholder="Nhập số tiền hoặc % muốn bớt" oninput="dongBoMucGiamSangGia('bg')">
-                            <select id="bgLoaiGiam" class="form-select flex-grow-0" style="width: 120px;"
-                                onchange="dongBoMucGiamSangGia('bg')">
-                                <option value="vnd">đ/<span id="bgDonViGiam">kg</span></option>
-                                <option value="percent">%</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Ô mức giá báo lại -->
+                    <!-- Mức giá báo lại -->
                     <div class="mb-3">
                         <label for="bgGiaMoi" class="form-label small fw-bold text-dark mb-1">
                             Mức giá báo lại (đ/<span id="bgDonViGia">kg</span>) <span class="text-danger">*</span>
                         </label>
-                        <input type="number" step="any" min="1" name="gia_moi" id="bgGiaMoi"
-                            class="form-control form-control-lg fw-bold text-success" required
-                            placeholder="Giá báo cho khách" oninput="dongBoGiaSangMucGiam('bg')">
+                        <input type="number" inputmode="decimal" step="any" min="1" name="gia_moi" id="bgGiaMoi"
+                            class="form-control form-control-lg fw-bold text-success fs-5 px-3 py-2"
+                            style="border-radius: 12px;" required placeholder="Nhập mức giá báo lại..."
+                            oninput="capNhatPreview('bg')">
                     </div>
 
-                    <!-- Xem trước tính toán -->
-                    <div
-                        class="p-2.5 rounded bg-light border mb-3 small d-flex justify-content-between align-items-center">
-                        <div>Thành tiền: <strong class="text-dark fs-6" id="previewTongTienMoi">0 đ</strong></div>
-                        <div id="previewSoTienGiam" class="text-muted">Bớt: 0 đ</div>
+                    <!-- Tiền bớt cho khách (nếu có) -->
+                    <div class="mb-3">
+                        <label for="bgGiaTriGiam" class="form-label small fw-bold text-dark mb-1">
+                            Tiền bớt cho khách (nếu có)
+                        </label>
+                        <div class="position-relative">
+                            <input type="number" inputmode="decimal" step="1000" min="0" name="tien_giam" id="bgGiaTriGiam"
+                                class="form-control form-control-lg px-3 py-2 fw-semibold pe-5"
+                                style="border-radius: 12px;" placeholder="0" oninput="capNhatPreview('bg')">
+                            <span
+                                class="position-absolute end-0 top-50 translate-middle-y me-3 text-muted fw-bold small pe-none">VNĐ</span>
+                        </div>
                     </div>
 
-                    <!-- Ghi chú -->
+                    <!-- Khung tổng thanh toán -->
+                    <div class="p-3 mb-3 nh-modal-preview-box">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted small fw-semibold d-block">Tổng tiền khách trả:</span>
+                                <span class="fw-bold fs-6 text-dark">Sau điều chỉnh</span>
+                            </div>
+                            <strong class="text-success fs-3 fw-bold" id="previewTongTienMoi">0 đ</strong>
+                        </div>
+                        <div id="previewSoTienGiam" class="text-end small mt-1"></div>
+                    </div>
+
+                    <!-- Ghi chú cho khách -->
                     <div class="mb-1">
-                        <label for="bgGhiChu" class="form-label small text-muted mb-1">Ghi chú (không bắt buộc)</label>
-                        <input type="text" name="ghi_chu" id="bgGhiChu" class="form-control"
-                            placeholder="Ví dụ: Giá sỉ lấy từ 1 tấn, bốc hàng sáng mai...">
+                        <label for="bgGhiChu" class="form-label small fw-bold text-dark mb-1">
+                            Ghi chú cho khách <span class="text-muted fw-normal">(không bắt buộc)</span>
+                        </label>
+                        <input type="text" name="ghi_chu" id="bgGhiChu" class="form-control px-3 py-2"
+                            style="border-radius: 12px;" placeholder="Ví dụ: Giao sáng mai, hàng tuyển loại 1...">
                     </div>
                 </div>
 
-                <div class="modal-footer py-2 bg-light border-top">
-                    <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal">Đóng</button>
-                    <button type="submit" class="btn btn-success px-4 fw-bold">Gửi báo giá</button>
+                <div
+                    class="modal-footer py-2.5 px-3.5 border-top bg-light bg-opacity-50 d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-light border px-3.5 py-1.5 fw-semibold text-secondary"
+                        style="border-radius: 15px !important;" data-bs-dismiss="modal">
+                        Đóng
+                    </button>
+                    <button type="submit"
+                        class="btn btn-clean px-4 py-1.5 fw-bold shadow-sm d-inline-flex align-items-center gap-1.5"
+                        style="border-radius: 15px !important;">
+                        <i class="bi bi-send-fill small"></i> Gửi báo giá
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- MODAL CHỐT ĐƠN HÀNG (TỰ NHẬP TIỀN HOẶC % MUỐN GIẢM) -->
+<!-- Hộp thoại xác nhận chốt đơn và nhập tiền bớt (nếu có) -->
 <div class="modal fade" id="modalChotDonNongHo" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow rounded-3">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px !important; overflow: hidden;">
             <form action="index.php?trang=don_hang_xac_nhan" method="POST">
+                <?= the_csrf_input() ?>
                 <input type="hidden" name="ma_don_hang" id="cdMaDonHang">
-                <input type="hidden" name="gia_ban_dau" id="cdGiaBanDauInput">
-                <div class="modal-header py-2.5 bg-success text-white">
-                    <h6 class="modal-title fw-bold text-white mb-0">Xác nhận chốt đơn</h6>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <input type="hidden" id="cdGiaBanDauInput">
+                <input type="hidden" id="cdTongTienInput">
+
+                <div class="modal-header py-3 px-3.5 border-bottom bg-transparent">
+                    <h6 class="modal-title fw-bold text-dark mb-0 fs-6">
+                        Xác nhận đơn
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
-                <div class="modal-body p-3">
-                    <!-- Thông tin đơn hàng -->
-                    <div class="p-2.5 bg-light rounded border mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="text-muted small">Đơn hàng: <strong id="cdMaHienThi"
-                                    class="text-dark"></strong></span>
-                            <span id="cdBadgeDonSi" class="badge bg-light text-secondary border d-none">Sỉ (≥ 500
-                                kg)</span>
+
+                <div class="modal-body p-3 p-sm-4">
+                    <!-- Thông tin tóm tắt đơn hàng -->
+                    <div class="p-3 bg-light rounded-3 border mb-3" style="border-radius: 14px !important;">
+                        <div class="d-flex justify-content-between align-items-center mb-1.5">
+                            <div class="fw-bold text-dark fs-6" id="cdTenSP"></div>
                         </div>
-                        <div class="fw-bold text-dark mb-1" id="cdTenSP"></div>
-                        <div class="row g-2 small text-muted">
-                            <div class="col-6">
-                                Đặt mua: <strong class="text-dark" id="cdSoLuongHienThi">0 kg</strong>
-                            </div>
-                            <div class="col-6">
-                                Giá ban đầu: <strong class="text-dark" id="cdGiaBanDauHienThi">0 đ/kg</strong>
-                            </div>
+                        <span id="cdMaHienThi" class="d-none"></span>
+                        <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
+                            <span>Đặt mua: <strong class="text-dark" id="cdSoLuongHienThi">0 kg</strong></span>
+                            <span class="text-muted opacity-50">|</span>
+                            <span>Giá khách đặt: <strong class="text-dark" id="cdGiaBanDauHienThi">0
+                                    đ/kg</strong></span>
+                            <span class="text-muted opacity-50">|</span>
+                            <span>Hiện có: <strong class="text-dark" id="cdTonKhoHienThi">0 kg</strong></span>
+                        </div>
+                        <div id="cdAlertKho"
+                            class="alert alert-danger py-2 px-3 small rounded-3 mt-2 mb-0 d-none d-flex align-items-center gap-2">
+                            <i class="bi bi-exclamation-triangle-fill flex-shrink-0 fs-6"></i>
+                            <span id="cdAlertKhoNoiDung">Số lượng còn lại trong vườn không đủ để chốt đơn này.</span>
+                        </div>
+                        <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center small">
+                            <span class="text-muted">Tiền hàng ban đầu:</span>
+                            <strong class="text-dark fw-bold" id="cdTongTienBanDauHienThi">0 đ</strong>
                         </div>
                     </div>
 
-                    <!-- Ô tự nhập mức giảm (tiền hoặc %) -->
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark mb-1">Mức giảm muốn bớt (tùy chọn)</label>
-                        <div class="input-group">
-                            <input type="number" step="any" min="0" id="cdGiaTriGiam" class="form-control"
-                                placeholder="Nhập số tiền hoặc % muốn bớt" oninput="dongBoMucGiamSangGia('cd')">
-                            <select id="cdLoaiGiam" class="form-select flex-grow-0" style="width: 120px;"
-                                onchange="dongBoMucGiamSangGia('cd')">
-                                <option value="vnd">đ/<span id="cdDonViGiam">kg</span></option>
-                                <option value="percent">%</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Ô mức giá chốt cuối cùng -->
+                    <!-- Mức giá chốt cuối cùng -->
                     <div class="mb-3">
                         <label for="cdGiaChot" class="form-label small fw-bold text-dark mb-1">
                             Mức giá chốt đơn (đ/<span id="cdDonViGia">kg</span>) <span class="text-danger">*</span>
                         </label>
-                        <input type="number" step="any" min="1" name="gia_chot" id="cdGiaChot"
-                            class="form-control form-control-lg fw-bold text-success" required
-                            placeholder="Giá chốt cho khách" oninput="dongBoGiaSangMucGiam('cd')">
+                        <input type="number" inputmode="decimal" step="any" min="1" name="gia_chot" id="cdGiaChot"
+                            class="form-control form-control-lg fw-bold text-success fs-5 px-3 py-2"
+                            style="border-radius: 12px;" required placeholder="Nhập giá chốt cho khách..."
+                            oninput="capNhatPreview('cd')">
                     </div>
 
-                    <!-- Xem trước tính toán -->
-                    <div
-                        class="p-2.5 rounded bg-light border mb-3 small d-flex justify-content-between align-items-center">
-                        <div>Thành tiền: <strong class="text-dark fs-6" id="cdPreviewTongTien">0 đ</strong></div>
-                        <div id="cdPreviewSoTienGiam" class="text-muted">Bớt: 0 đ</div>
+                    <!-- Tiền bớt cho khách (nếu có) -->
+                    <div class="mb-3">
+                        <label for="cdGiaTriGiam" class="form-label small fw-bold text-dark mb-1">
+                            Tiền bớt cho khách (nếu có)
+                        </label>
+                        <div class="position-relative">
+                            <input type="number" inputmode="decimal" step="1000" min="0" name="tien_giam" id="cdGiaTriGiam"
+                                class="form-control form-control-lg px-3 py-2 fw-semibold pe-5"
+                                style="border-radius: 12px;" placeholder="0" oninput="capNhatPreview('cd')">
+                            <span
+                                class="position-absolute end-0 top-50 translate-middle-y me-3 text-muted fw-bold small pe-none">VNĐ</span>
+                        </div>
                     </div>
 
-                    <!-- Ghi chú -->
+                    <!-- Khung tổng thanh toán -->
+                    <div class="p-3 mb-3 nh-modal-preview-box">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted small fw-semibold d-block">Tổng tiền khách trả:</span>
+                                <span class="fw-bold fs-6 text-dark">Sau khi chốt</span>
+                            </div>
+                            <strong class="text-success fs-3 fw-bold" id="cdPreviewTongTien">0 đ</strong>
+                        </div>
+                        <div id="cdPreviewSoTienGiam" class="text-end small mt-1"></div>
+                    </div>
+
+                    <!-- Ghi chú cho khách -->
                     <div class="mb-1">
-                        <label for="cdGhiChu" class="form-label small text-muted mb-1">Ghi chú (không bắt buộc)</label>
-                        <input type="text" name="ghi_chu" id="cdGhiChu" class="form-control"
-                            placeholder="Ví dụ: Giá sỉ lấy từ 1 tấn, bốc hàng sáng mai...">
+                        <label for="cdGhiChu" class="form-label small fw-bold text-dark mb-1">
+                            Ghi chú cho khách <span class="text-muted fw-normal">(không bắt buộc)</span>
+                        </label>
+                        <input type="text" name="ghi_chu" id="cdGhiChu" class="form-control px-3 py-2"
+                            style="border-radius: 12px;" placeholder="Ví dụ: Giao sáng mai, hàng mới hái...">
                     </div>
                 </div>
 
-                <div class="modal-footer py-2 bg-light border-top">
-                    <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal">Đóng</button>
-                    <button type="submit" class="btn btn-success px-4 fw-bold">Xác nhận chốt đơn</button>
+                <div
+                    class="modal-footer py-2.5 px-3.5 border-top bg-light bg-opacity-50 d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-light border px-3.5 py-1.5 fw-semibold text-secondary"
+                        style="border-radius: 15px !important;" data-bs-dismiss="modal">
+                        Đóng
+                    </button>
+                    <button type="submit" id="btnXacNhanChotDon"
+                        class="btn btn-clean px-4 py-1.5 fw-bold shadow-sm d-inline-flex align-items-center gap-1.5"
+                        style="border-radius: 15px !important;">
+                        <i class="bi bi-check-lg fs-5"></i> Xác nhận đơn
+                    </button>
                 </div>
             </form>
         </div>
@@ -874,146 +864,204 @@ $dangLoc = !empty($boLoc['tu_khoa'])
     let cdCurrentSoLuong = 0;
     let cdCurrentDonViGia = 'kg';
 
-    // Mở modal chốt đơn (Nông Hộ có thể tự nhập số tiền hoặc % muốn giảm)
-    function moModalChotDon(maDonHang, maHienThi, tenSanPham, donViGia, giaHienTai, soLuong, donVi, giaGoc, ghiChuHienTai) {
+    // Mở hộp thoại chốt đơn (nông hộ có thể nhập thêm tiền bớt cho khách)
+    function moModalChotDon(maDonHang, maHienThi, tenSanPham, donViGia, giaHienTai, soLuong, donVi, ghiChuHienTai, tongTienHienTai, tienHangCoSo, sanLuongKho, donViKho) {
         document.getElementById('cdMaDonHang').value = maDonHang;
         document.getElementById('cdMaHienThi').textContent = maHienThi;
         document.getElementById('cdTenSP').textContent = tenSanPham;
         document.getElementById('cdDonViGia').textContent = donViGia;
-        document.getElementById('cdDonViGiam').textContent = donViGia;
 
-        cdCurrentGiaBanDau = Number(giaHienTai) > 0 ? Number(giaHienTai) : (Number(giaGoc) > 0 ? Number(giaGoc) : 0);
+        sanLuongKho = Number(sanLuongKho) || 0;
+        donViKho = donViKho || donVi || 'kg';
+
+        const elTonKho = document.getElementById('cdTonKhoHienThi');
+        if (elTonKho) {
+            elTonKho.textContent = sanLuongKho.toLocaleString('vi-VN') + ' ' + donViKho;
+        }
+
+        // Quy đổi số lượng đặt mua sang đơn vị kho để so sánh tồn kho (tấn, kg, nửa ký và chục, trái)
+        let soLuongCanKho = Number(soLuong) || 0;
+        const d1 = (donVi || '').toLowerCase().trim();
+        const d2 = donViKho.toLowerCase().trim();
+
+        const heSoKhoiLuongKg = function (dv) {
+            if (dv === 'tấn' || dv === 'tan') return 1000;
+            if (dv === 'kg' || dv === 'kilogram' || dv === 'ký') return 1;
+            if (dv === 'nửa ký' || dv === 'nua ky' || dv === 'nửa_ký' || dv === 'nua_ky') return 0.5;
+            return null;
+        };
+        const nhomDem = ['chục', 'chuc', 'trái', 'trai', 'quả', 'qua'];
+        const hs1 = heSoKhoiLuongKg(d1);
+        const hs2 = heSoKhoiLuongKg(d2);
+        const laDemD1 = nhomDem.includes(d1);
+        const laDemD2 = nhomDem.includes(d2);
+        const coTheQuyDoi = (d1 === d2) || (hs1 !== null && hs2 !== null) || (laDemD1 && laDemD2);
+
+        if (d1 === d2) {
+            soLuongCanKho = Number(soLuong) || 0;
+        } else if (hs1 !== null && hs2 !== null) {
+            soLuongCanKho = ((Number(soLuong) || 0) * hs1) / hs2;
+        } else if ((d1 === 'chục' || d1 === 'chuc') && ['trái', 'trai', 'quả', 'qua'].includes(d2)) {
+            soLuongCanKho *= 12;
+        } else if (['trái', 'trai', 'quả', 'qua'].includes(d1) && (d2 === 'chục' || d2 === 'chuc')) {
+            soLuongCanKho /= 12;
+        }
+
+        const elAlertKho = document.getElementById('cdAlertKho');
+        const elAlertKhoNoiDung = document.getElementById('cdAlertKhoNoiDung');
+        const btnChot = document.getElementById('btnXacNhanChotDon');
+
+        if (!coTheQuyDoi) {
+            // Chặn chốt tự động khi đơn vị đặt và đơn vị kho không cùng nhóm quy đổi
+            if (elAlertKho && elAlertKhoNoiDung) {
+                elAlertKho.classList.remove('d-none', 'alert-warning');
+                elAlertKho.classList.add('alert-danger');
+                elAlertKhoNoiDung.innerHTML = '<strong><i class="bi bi-exclamation-triangle-fill me-1"></i>Đơn vị chưa tương thích:</strong> Khách đặt theo <strong>' + donVi + '</strong> nhưng vườn đang để kho theo <strong>' + donViKho + '</strong>. Vui lòng cập nhật lại đơn vị sản phẩm hoặc hủy đơn này để tránh trừ sai kho.';
+            }
+            if (btnChot) {
+                btnChot.disabled = true;
+                btnChot.classList.add('opacity-50');
+                btnChot.title = 'Đơn vị đặt và đơn vị kho không cùng nhóm quy đổi';
+            }
+        } else if (sanLuongKho <= 0 || soLuongCanKho > sanLuongKho) {
+            if (elAlertKho && elAlertKhoNoiDung) {
+                elAlertKho.classList.remove('d-none', 'alert-warning');
+                elAlertKho.classList.add('alert-danger');
+                elAlertKhoNoiDung.textContent = 'Vườn hiện chỉ còn ' + sanLuongKho.toLocaleString('vi-VN') + ' ' + donViKho + ', không đủ giao cho đơn (' + Number(soLuong).toLocaleString('vi-VN') + ' ' + donVi + '). Không thể chốt đơn.';
+            }
+            if (btnChot) {
+                btnChot.disabled = true;
+                btnChot.classList.add('opacity-50');
+                btnChot.title = 'Vườn không đủ hàng';
+            }
+        } else {
+            if (elAlertKho) {
+                elAlertKho.classList.add('d-none');
+            }
+            if (btnChot) {
+                btnChot.disabled = false;
+                btnChot.classList.remove('opacity-50');
+                btnChot.title = '';
+            }
+        }
+
+        cdCurrentGiaBanDau = Number(giaHienTai) > 0 ? Number(giaHienTai) : 0;
         cdCurrentSoLuong = Number(soLuong) > 0 ? Number(soLuong) : 1;
         cdCurrentDonViGia = donViGia;
 
         document.getElementById('cdSoLuongHienThi').textContent = Number(soLuong).toLocaleString('vi-VN') + ' ' + donVi;
         document.getElementById('cdGiaBanDauHienThi').textContent = Number(cdCurrentGiaBanDau).toLocaleString('vi-VN') + ' đ/' + donViGia;
 
-        const badgeDonSi = document.getElementById('cdBadgeDonSi');
-        const laDonSi = (donVi === 'tấn') || (donVi === 'tạ' && soLuong >= 5) || (soLuong >= 500);
-        if (laDonSi) {
-            badgeDonSi.classList.remove('d-none');
-        } else {
-            badgeDonSi.classList.add('d-none');
+        const tienHangHienTai = (tienHangCoSo && Number(tienHangCoSo) > 0)
+            ? Math.round(Number(tienHangCoSo))
+            : Math.round(cdCurrentGiaBanDau * cdCurrentSoLuong);
+
+        const elTongBanDau = document.getElementById('cdTongTienBanDauHienThi');
+        if (elTongBanDau) {
+            elTongBanDau.textContent = tienHangHienTai.toLocaleString('vi-VN') + ' đ';
         }
 
-        document.getElementById('cdGiaTriGiam').value = '';
-        document.getElementById('cdLoaiGiam').value = 'vnd';
+        // Kiểm tra xem đơn đã có bớt tiền sẵn chưa
+        let valBớtSanCo = 0;
+        if (tongTienHienTai && Number(tongTienHienTai) > 0 && Number(tongTienHienTai) < tienHangHienTai) {
+            valBớtSanCo = tienHangHienTai - Math.round(Number(tongTienHienTai));
+        }
+
+        document.getElementById('cdGiaTriGiam').value = valBớtSanCo > 0 ? valBớtSanCo : '';
         document.getElementById('cdGiaBanDauInput').value = cdCurrentGiaBanDau;
         document.getElementById('cdGiaChot').value = cdCurrentGiaBanDau;
         document.getElementById('cdGhiChu').value = ghiChuHienTai ? ghiChuHienTai : '';
 
         capNhatPreview('cd');
 
-        const modal = new bootstrap.Modal(document.getElementById('modalChotDonNongHo'));
+        const elModal = document.getElementById('modalChotDonNongHo');
+        const modal = bootstrap.Modal.getOrCreateInstance ? bootstrap.Modal.getOrCreateInstance(elModal) : new bootstrap.Modal(elModal);
         modal.show();
     }
 
-    // Mở modal báo giá lại
-    function moModalBaoGia(maDonHang, maHienThi, tenSanPham, donViGia, giaHienTai, soLuong, donVi, giaGoc, ghiChuHienTai) {
+    // Mở hộp thoại nhập đơn giá báo lại
+    function moModalBaoGia(maDonHang, maHienThi, tenSanPham, donViGia, giaHienTai, soLuong, donVi, ghiChuHienTai, tongTienHienTai, tienHangCoSo) {
         document.getElementById('bgMaDonHang').value = maDonHang;
         document.getElementById('bgMaHienThi').textContent = maHienThi;
         document.getElementById('bgTenSP').textContent = tenSanPham;
         document.getElementById('bgDonViGia').textContent = donViGia;
-        document.getElementById('bgDonViGiam').textContent = donViGia;
 
-        modalCurrentGiaGoc = Number(giaGoc) > 0 ? Number(giaGoc) : Number(giaHienTai);
+        modalCurrentGiaGoc = Number(giaHienTai) > 0 ? Number(giaHienTai) : 0;
         modalCurrentSoLuong = Number(soLuong) > 0 ? Number(soLuong) : 1;
         modalCurrentDonViGia = donViGia;
 
         document.getElementById('bgSoLuongHienThi').textContent = Number(soLuong).toLocaleString('vi-VN') + ' ' + donVi;
         document.getElementById('bgGiaGocHienThi').textContent = Number(modalCurrentGiaGoc).toLocaleString('vi-VN') + ' đ/' + donViGia;
 
-        const badgeDonSi = document.getElementById('bgBadgeDonSi');
-        const laDonSi = (donVi === 'tấn') || (donVi === 'tạ' && soLuong >= 5) || (soLuong >= 500);
-        if (laDonSi) {
-            badgeDonSi.classList.remove('d-none');
-        } else {
-            badgeDonSi.classList.add('d-none');
+        const tienHangHienTai = (tienHangCoSo && Number(tienHangCoSo) > 0)
+            ? Math.round(Number(tienHangCoSo))
+            : Math.round(modalCurrentGiaGoc * modalCurrentSoLuong);
+
+        const elTongBanDau = document.getElementById('bgTongTienBanDauHienThi');
+        if (elTongBanDau) {
+            elTongBanDau.textContent = tienHangHienTai.toLocaleString('vi-VN') + ' đ';
         }
 
-        document.getElementById('bgGiaTriGiam').value = '';
-        document.getElementById('bgLoaiGiam').value = 'vnd';
+        let valBớtSanCo = 0;
+        if (tongTienHienTai && Number(tongTienHienTai) > 0 && Number(tongTienHienTai) < tienHangHienTai) {
+            valBớtSanCo = tienHangHienTai - Math.round(Number(tongTienHienTai));
+        }
+
+        document.getElementById('bgGiaTriGiam').value = valBớtSanCo > 0 ? valBớtSanCo : '';
         document.getElementById('bgGiaBanDauInput').value = modalCurrentGiaGoc;
-        document.getElementById('bgGiaMoi').value = giaHienTai > 0 ? giaHienTai : modalCurrentGiaGoc;
+        document.getElementById('bgGiaMoi').value = modalCurrentGiaGoc;
         document.getElementById('bgGhiChu').value = ghiChuHienTai ? ghiChuHienTai : '';
 
         capNhatPreview('bg');
 
-        const modal = new bootstrap.Modal(document.getElementById('modalBaoGiaNongHo'));
+        const elModal = document.getElementById('modalBaoGiaNongHo');
+        const modal = bootstrap.Modal.getOrCreateInstance ? bootstrap.Modal.getOrCreateInstance(elModal) : new bootstrap.Modal(elModal);
         modal.show();
     }
 
-    // Khi người dùng gõ vào ô "Mức giảm muốn bớt" (tiền hoặc %)
+    // Khi người dùng gõ vào ô "Số tiền muốn bớt" (VNĐ) hoặc "Mức giá chốt/báo lại" (đ/kg)
     function dongBoMucGiamSangGia(prefix) {
-        const baseGia = (prefix === 'cd') ? cdCurrentGiaBanDau : modalCurrentGiaGoc;
-        const inputGiam = document.getElementById(prefix + 'GiaTriGiam');
-        const loaiGiam = document.getElementById(prefix + 'LoaiGiam').value;
-        const inputGia = document.getElementById(prefix === 'cd' ? 'cdGiaChot' : 'bgGiaMoi');
-        const valGiam = Number(inputGiam.value) || 0;
-
-        let giaMoi = baseGia;
-        if (valGiam > 0) {
-            if (loaiGiam === 'vnd') {
-                giaMoi = Math.max(0, baseGia - valGiam);
-            } else if (loaiGiam === 'percent') {
-                const phanTram = Math.min(100, Math.max(0, valGiam));
-                giaMoi = Math.max(0, Math.round(baseGia * (1 - phanTram / 100)));
-            }
-        }
-        inputGia.value = giaMoi;
         capNhatPreview(prefix);
     }
 
-    // Khi người dùng gõ trực tiếp vào ô "Mức giá"
     function dongBoGiaSangMucGiam(prefix) {
-        const baseGia = (prefix === 'cd') ? cdCurrentGiaBanDau : modalCurrentGiaGoc;
-        const inputGiam = document.getElementById(prefix + 'GiaTriGiam');
-        const loaiGiam = document.getElementById(prefix + 'LoaiGiam').value;
-        const inputGia = document.getElementById(prefix === 'cd' ? 'cdGiaChot' : 'bgGiaMoi');
-        const giaMoi = Number(inputGia.value) || 0;
-
-        if (baseGia > 0 && giaMoi < baseGia) {
-            const chenhLech = baseGia - giaMoi;
-            if (loaiGiam === 'vnd') {
-                inputGiam.value = chenhLech;
-            } else if (loaiGiam === 'percent') {
-                inputGiam.value = Math.round((chenhLech / baseGia) * 100);
-            }
-        } else {
-            inputGiam.value = '';
-        }
         capNhatPreview(prefix);
     }
 
-    // Cập nhật khung xem trước tính toán gọn gàng
+    // Cập nhật khung xem trước tính toán: lấy tiền hàng theo giá thương lượng trừ số tiền bớt = thành tiền cuối
     function capNhatPreview(prefix) {
-        const baseGia = (prefix === 'cd') ? cdCurrentGiaBanDau : modalCurrentGiaGoc;
         const soLuong = (prefix === 'cd') ? cdCurrentSoLuong : modalCurrentSoLuong;
-        const donViGia = (prefix === 'cd') ? cdCurrentDonViGia : modalCurrentDonViGia;
+
         const inputGia = document.getElementById(prefix === 'cd' ? 'cdGiaChot' : 'bgGiaMoi');
+        const inputGiam = document.getElementById(prefix + 'GiaTriGiam');
+        const inputTongTien = document.getElementById(prefix + 'TongTienInput');
         const boxTongTien = document.getElementById(prefix === 'cd' ? 'cdPreviewTongTien' : 'previewTongTienMoi');
         const boxSoTienGiam = document.getElementById(prefix === 'cd' ? 'cdPreviewSoTienGiam' : 'previewSoTienGiam');
 
-        const giaMoi = Number(inputGia.value) || 0;
-        const tongTien = giaMoi * soLuong;
+        // Giá chốt hoặc giá báo lại do nông hộ nhập
+        const gia = Number(inputGia ? inputGia.value : 0) || 0;
+        // Số tiền muốn bớt (VNĐ): do nông hộ nhập
+        const valBớt = Math.max(0, Math.round(Number(inputGiam ? inputGiam.value : 0) || 0));
 
-        boxTongTien.textContent = tongTien.toLocaleString('vi-VN') + ' đ';
+        // Tiền hàng tính theo giá thương lượng
+        const tienHang = Math.round(gia * soLuong);
+        // Thành tiền sau khi trừ tiền bớt
+        const tongThanhToanSauGiam = Math.max(0, tienHang - valBớt);
 
-        if (baseGia > 0 && giaMoi > 0) {
-            if (giaMoi < baseGia) {
-                const bớtDonVi = baseGia - giaMoi;
-                const tongTietKiem = bớtDonVi * soLuong;
-                const phanTram = Math.round((bớtDonVi / baseGia) * 100);
-                boxSoTienGiam.innerHTML = `<span class="text-success">Bớt ${bớtDonVi.toLocaleString('vi-VN')} đ/${donViGia} (-${phanTram}%) ➔ Tiết kiệm: <strong>${tongTietKiem.toLocaleString('vi-VN')} đ</strong></span>`;
-            } else if (giaMoi > baseGia) {
-                const tangGia = giaMoi - baseGia;
-                boxSoTienGiam.innerHTML = `<span>Tăng ${tangGia.toLocaleString('vi-VN')} đ/${donViGia}</span>`;
-            } else {
-                boxSoTienGiam.innerHTML = `<span>Giữ nguyên giá</span>`;
-            }
+        if (inputTongTien) {
+            inputTongTien.value = tongThanhToanSauGiam;
+        }
+
+        // Cập nhật số tiền hiển thị
+        boxTongTien.textContent = tongThanhToanSauGiam.toLocaleString('vi-VN') + ' đ';
+
+        // Phía dưới tổng thanh toán: cảnh báo nếu tiền bớt >= tiền hàng, hoặc hiện số tiền nông hộ giảm nếu có bớt
+        if (tienHang > 0 && valBớt >= tienHang) {
+            boxSoTienGiam.innerHTML = `<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1 fw-bold">Số tiền bớt phải nhỏ hơn ${tienHang.toLocaleString('vi-VN')} đ</span>`;
+        } else if (valBớt > 0) {
+            boxSoTienGiam.innerHTML = `<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1 fw-bold">Nông hộ giảm: -${valBớt.toLocaleString('vi-VN')} đ</span>`;
         } else {
-            boxSoTienGiam.innerHTML = `<span>Bớt: 0 đ</span>`;
+            boxSoTienGiam.innerHTML = '';
         }
     }
 
@@ -1021,9 +1069,9 @@ $dangLoc = !empty($boLoc['tu_khoa'])
     function xacNhanDonHang(maDonHang, maHienThi) {
         moModalXacNhan(
             'Xác Nhận Đơn Hàng',
-            `Đồng ý nhận đơn <strong>${maHienThi}</strong> theo mức giá mới này?`,
+            'Đồng ý nhận đơn theo mức giá mới này?',
             function () {
-                window.location.href = 'index.php?trang=don_hang_xac_nhan&id=' + maDonHang;
+                guiYeuCauPost('index.php?trang=don_hang_xac_nhan', { id: maDonHang });
             },
             'Đồng Ý Giá Mới',
             'btn-success'
@@ -1034,9 +1082,9 @@ $dangLoc = !empty($boLoc['tu_khoa'])
     function xacNhanHoanThanh(maDonHang, maHienThi) {
         moModalXacNhan(
             'Hoàn Tất Giao Hàng',
-            `Xác nhận đơn hàng <strong>${maHienThi}</strong> đã giao dịch thành công?`,
+            'Xác nhận đơn hàng đã giao dịch thành công?',
             function () {
-                window.location.href = 'index.php?trang=don_hang_hoan_thanh&id=' + maDonHang;
+                guiYeuCauPost('index.php?trang=don_hang_hoan_thanh', { id: maDonHang });
             },
             'Xác Nhận Xong',
             'btn-success'
@@ -1047,14 +1095,94 @@ $dangLoc = !empty($boLoc['tu_khoa'])
     function xacNhanHuyDon(maDonHang, maHienThi) {
         moModalXacNhan(
             'Hủy Đơn Hàng',
-            `Bạn có chắc chắn muốn hủy đơn hàng <strong>${maHienThi}</strong>?`,
+            'Bạn có chắc chắn muốn hủy đơn hàng này?',
             function () {
-                window.location.href = 'index.php?trang=don_hang_huy&id=' + maDonHang;
+                guiYeuCauPost('index.php?trang=don_hang_huy', { id: maDonHang });
             },
             'Hủy Đơn',
             'btn-danger'
         );
     }
+
+    // Tự động tìm kiếm tức thì theo từ khóa nhập vào (không cần bấm kính lúp hay lọc)
+    function xuLyTimKiemDonHang() {
+        const input = document.getElementById('nhInputTimKiemDonHang');
+        const btnXoa = document.getElementById('btnXoaTimKiemDonHang');
+        const tuKhoa = input ? input.value.trim().toLowerCase() : '';
+
+        if (btnXoa) {
+            if (tuKhoa.length > 0) {
+                btnXoa.classList.remove('d-none');
+            } else {
+                btnXoa.classList.add('d-none');
+            }
+        }
+
+        const mobileCards = document.querySelectorAll('.nh-item-don-hang-mobile');
+        const desktopRows = document.querySelectorAll('.nh-item-don-hang-desktop');
+        const khongTimThay = document.getElementById('nhDonHangKhongTimThay');
+
+        let soHienThiMobile = 0;
+        let soHienThiDesktop = 0;
+
+        mobileCards.forEach(card => {
+            const data = (card.getAttribute('data-search') || '').toLowerCase();
+            if (tuKhoa === '' || data.includes(tuKhoa)) {
+                card.classList.remove('d-none');
+                soHienThiMobile++;
+            } else {
+                card.classList.add('d-none');
+            }
+        });
+
+        desktopRows.forEach(row => {
+            const data = (row.getAttribute('data-search') || '').toLowerCase();
+            if (tuKhoa === '' || data.includes(tuKhoa)) {
+                row.classList.remove('d-none');
+                soHienThiDesktop++;
+            } else {
+                row.classList.add('d-none');
+            }
+        });
+
+        if (khongTimThay) {
+            if (soHienThiMobile === 0 && soHienThiDesktop === 0 && (mobileCards.length > 0 || desktopRows.length > 0)) {
+                khongTimThay.classList.remove('d-none');
+            } else {
+                khongTimThay.classList.add('d-none');
+            }
+        }
+    }
+
+    // Xóa từ khóa tìm kiếm và phục hồi toàn bộ danh sách đơn hàng
+    function xoaTuKhoaDonHang() {
+        const input = document.getElementById('nhInputTimKiemDonHang');
+        if (input) {
+            input.value = '';
+            input.focus();
+            xuLyTimKiemDonHang();
+        }
+    }
+
+    // Đồng bộ từ khóa tìm kiếm vào hidden input của form lọc khi gõ
+    const origXuLyTimKiem = xuLyTimKiemDonHang;
+    xuLyTimKiemDonHang = function () {
+        const input = document.getElementById('nhInputTimKiemDonHang');
+        const hiddenInput = document.getElementById('hiddenTuKhoa');
+        if (hiddenInput && input) {
+            hiddenInput.value = input.value;
+        }
+        origXuLyTimKiem();
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        xuLyTimKiemDonHang();
+
+        // Khởi tạo ô chọn lọc đơn hàng theo mốc thời gian
+        if (typeof khoiTaoCustomSelectChoForm === 'function') {
+            khoiTaoCustomSelectChoForm('loc_thoi_gian');
+        }
+    });
 </script>
 
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

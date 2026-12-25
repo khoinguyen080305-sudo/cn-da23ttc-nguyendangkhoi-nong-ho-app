@@ -49,15 +49,19 @@ class NguoiDung {
      * Loại bỏ hoàn toàn trường tên đăng nhập (tai_khoan)
      * Mặc định: người mua là 'da_duyet', nông hộ là 'cho_duyet'
      */
-    public function dangKy($sdt, $matKhau, $hoTen, $vaiTro, $tinh = null, $diaChi = null) {
+    public function dangKy($sdt, $matKhau, $hoTen, $vaiTro, $tinh = null, $diaChi = null, $phuongXa = null) {
+        if (!in_array($vaiTro, ['nguoi_mua', 'nong_ho'], true)) {
+            return false;
+        }
         $sdt = trim($sdt ?? '');
         $matKhauHash = password_hash($matKhau, PASSWORD_BCRYPT);
         $trangThai = ($vaiTro === 'nong_ho') ? 'cho_duyet' : 'da_duyet';
+        $phuongXa = ($phuongXa !== null && trim($phuongXa) !== '') ? trim($phuongXa) : null;
 
-        $cauLenh = "INSERT INTO nguoi_dung (sdt, mat_khau, ho_ten, vai_tro, trang_thai, phai_doi_mk, tinh, dia_chi) 
-                    VALUES (?, ?, ?, ?, ?, 0, ?, ?)";
+        $cauLenh = "INSERT INTO nguoi_dung (sdt, mat_khau, ho_ten, vai_tro, trang_thai, phai_doi_mk, tinh, phuong_xa, dia_chi) 
+                    VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)";
         $stmt = mysqli_prepare($this->db, $cauLenh);
-        mysqli_stmt_bind_param($stmt, "sssssss", $sdt, $matKhauHash, $hoTen, $vaiTro, $trangThai, $tinh, $diaChi);
+        mysqli_stmt_bind_param($stmt, "ssssssss", $sdt, $matKhauHash, $hoTen, $vaiTro, $trangThai, $tinh, $phuongXa, $diaChi);
         
         if (mysqli_stmt_execute($stmt)) {
             return mysqli_insert_id($this->db);
@@ -71,15 +75,15 @@ class NguoiDung {
     public function dangNhap($sdt, $matKhau) {
         $nguoiDung = $this->timTheoSDT($sdt);
         if (!$nguoiDung) {
-            return ['thanh_cong' => false, 'thong_bao' => 'Số điện thoại này chưa được đăng ký tài khoản.'];
+            return ['thanh_cong' => false, 'thong_bao' => 'Số điện thoại hoặc mật khẩu không đúng.'];
         }
 
         if ($nguoiDung['trang_thai'] === 'khoa') {
-            return ['thanh_cong' => false, 'thong_bao' => 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin.'];
+            return ['thanh_cong' => false, 'thong_bao' => 'Tài khoản của bạn đã bị khóa.'];
         }
 
         if (!password_verify($matKhau, $nguoiDung['mat_khau'])) {
-            return ['thanh_cong' => false, 'thong_bao' => 'Mật khẩu đăng nhập không chính xác.'];
+            return ['thanh_cong' => false, 'thong_bao' => 'Số điện thoại hoặc mật khẩu không đúng.'];
         }
 
         return ['thanh_cong' => true, 'nguoi_dung' => $nguoiDung];
@@ -98,20 +102,43 @@ class NguoiDung {
     }
 
     /**
-     * Cập nhật thông tin hồ sơ (Họ tên, tỉnh thành, địa chỉ)
-     * Tương thích linh hoạt khi truyền 4 hoặc 5 tham số
+     * Đổi mật khẩu chủ động từ trang Hồ sơ (kiểm tra mật khẩu hiện tại và độ mạnh mật khẩu mới)
      */
-    public function capNhatHoSo($maNguoiDung, $hoTen, $arg3 = null, $arg4 = null, $arg5 = null) {
-        if ($arg5 !== null) {
-            $tinh = $arg4;
-            $diaChi = $arg5;
-        } else {
-            $tinh = $arg3;
-            $diaChi = $arg4;
+    public function doiMatKhauChuDong($maNguoiDung, $matKhauCu, $matKhauMoi, $xacNhanMatKhau) {
+        $taiKhoan = $this->timTheoMa($maNguoiDung);
+        if (!$taiKhoan) {
+            return ['thanh_cong' => false, 'thong_bao' => 'Không tìm thấy thông tin tài khoản.'];
         }
-        $cauLenh = "UPDATE nguoi_dung SET ho_ten = ?, tinh = ?, dia_chi = ? WHERE ma_nguoi_dung = ?";
+        if ($matKhauCu === '' || $matKhauMoi === '' || $xacNhanMatKhau === '') {
+            return ['thanh_cong' => false, 'thong_bao' => 'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.'];
+        }
+        if (!password_verify($matKhauCu, $taiKhoan['mat_khau'])) {
+            return ['thanh_cong' => false, 'thong_bao' => 'Mật khẩu hiện tại không đúng.'];
+        }
+        if (strlen($matKhauMoi) < 8 || !kiem_tra_mat_khau_an_toan($matKhauMoi)) {
+            return ['thanh_cong' => false, 'thong_bao' => 'Mật khẩu mới phải từ 8 ký tự trở lên và chứa ít nhất 1 ký tự đặc biệt (@, #, $, %...).'];
+        }
+        if ($matKhauMoi !== $xacNhanMatKhau) {
+            return ['thanh_cong' => false, 'thong_bao' => 'Xác nhận mật khẩu mới không trùng khớp.'];
+        }
+        if ($matKhauCu === $matKhauMoi) {
+            return ['thanh_cong' => false, 'thong_bao' => 'Mật khẩu mới không được trùng với mật khẩu hiện tại.'];
+        }
+
+        if ($this->doiMatKhau($maNguoiDung, $matKhauMoi)) {
+            return ['thanh_cong' => true, 'thong_bao' => 'Đã đổi mật khẩu thành công.'];
+        }
+        return ['thanh_cong' => false, 'thong_bao' => 'Có lỗi xảy ra khi đổi mật khẩu. Vui lòng thử lại.'];
+    }
+
+    /**
+     * Cập nhật thông tin hồ sơ (Họ tên, tỉnh thành, phường/xã, địa chỉ chi tiết)
+     */
+    public function capNhatHoSo($maNguoiDung, $hoTen, $tinh = null, $diaChi = null, $phuongXa = null) {
+        $phuongXa = ($phuongXa !== null && trim($phuongXa) !== '') ? trim($phuongXa) : null;
+        $cauLenh = "UPDATE nguoi_dung SET ho_ten = ?, tinh = ?, phuong_xa = ?, dia_chi = ? WHERE ma_nguoi_dung = ?";
         $stmt = mysqli_prepare($this->db, $cauLenh);
-        mysqli_stmt_bind_param($stmt, "sssi", $hoTen, $tinh, $diaChi, $maNguoiDung);
+        mysqli_stmt_bind_param($stmt, "ssssi", $hoTen, $tinh, $phuongXa, $diaChi, $maNguoiDung);
         return mysqli_stmt_execute($stmt);
     }
 
@@ -165,7 +192,7 @@ class NguoiDung {
      * Lấy danh sách nông hộ đã duyệt kèm số sản phẩm đang bán phục vụ bộ lọc
      */
     public function layDanhSachNongHo() {
-        $cauLenh = "SELECT nd.ma_nguoi_dung, nd.ho_ten, nd.tinh, nd.dia_chi,
+        $cauLenh = "SELECT nd.ma_nguoi_dung, nd.ho_ten, nd.tinh, nd.phuong_xa, nd.dia_chi,
                     (SELECT COUNT(*) FROM san_pham sp WHERE sp.ma_nong_ho = nd.ma_nguoi_dung AND sp.an = 0) AS so_san_pham
                     FROM nguoi_dung nd
                     WHERE nd.vai_tro = 'nong_ho' AND nd.trang_thai = 'da_duyet'
@@ -191,10 +218,10 @@ class NguoiDung {
         $types = "";
 
         if (!empty($tuKhoa)) {
-            $cauLenh .= " AND (u.sdt LIKE ? OR u.ho_ten LIKE ? OR u.tinh LIKE ? OR u.dia_chi LIKE ?)";
+            $cauLenh .= " AND (u.sdt LIKE ? OR u.ho_ten LIKE ? OR u.tinh LIKE ? OR u.phuong_xa LIKE ? OR u.dia_chi LIKE ?)";
             $like = "%$tuKhoa%";
-            $params[] = $like; $params[] = $like; $params[] = $like; $params[] = $like;
-            $types .= "ssss";
+            $params[] = $like; $params[] = $like; $params[] = $like; $params[] = $like; $params[] = $like;
+            $types .= "sssss";
         }
 
         if (!empty($vaiTro)) {

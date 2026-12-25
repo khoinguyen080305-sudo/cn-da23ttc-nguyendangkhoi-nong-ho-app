@@ -47,10 +47,30 @@ $ctrlDonHang  = new DonHangController($models);
 // Lấy tham số trang điều hướng (Mặc định: 'trang_chu')
 $trang = lam_sach($_GET['trang'] ?? 'trang_chu');
 
+// ĐỒNG BỘ PHIÊN ĐĂNG NHẬP VỚI CSDL (Phát hiện ngay tài khoản bị khóa, mới duyệt, hoặc vừa cấp MK tạm)
+if ($trang !== 'dang_xuat') {
+    dong_bo_phien_nguoi_dung();
+}
+
 // KIỂM TRA BẢO MẬT: Bắt buộc đổi mật khẩu nếu đang dùng mật khẩu tạm do Admin cấp
 $phaiDoiMk = !empty($_SESSION['nguoi_dung']['phai_doi_mk']) || !empty($_SESSION['phai_doi_mk']);
 if (da_dang_nhap() && $phaiDoiMk) {
     if ($trang !== 'doi_mk_tam' && $trang !== 'dang_xuat') {
+        $laAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+            || isset($_GET['ajax'])
+            || isset($_POST['ajax'])
+            || (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false);
+        if ($laAjax) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'success' => false,
+                'thanh_cong' => false,
+                'message' => 'Bạn đang dùng mật khẩu tạm do Admin cấp. Vui lòng đổi mật khẩu mới để tiếp tục.',
+                'thong_bao' => 'Bạn đang dùng mật khẩu tạm do Admin cấp. Vui lòng đổi mật khẩu mới để tiếp tục.'
+            ], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
         dat_thong_bao('warning', 'Yêu cầu bảo mật', 'Bạn đang dùng mật khẩu tạm do Admin cấp. Vui lòng đổi mật khẩu mới để tiếp tục.');
         chuyen_huong('index.php?trang=doi_mk_tam');
     }
@@ -166,6 +186,10 @@ switch ($trang) {
         $ctrlDonHang->huyDon();
         break;
 
+    case 'doc_thong_bao':
+        $ctrlDonHang->danhDauDocThongBao();
+        break;
+
     // ----------------------------------------------------
     // VAI TRÒ ADMIN: QUẢN TRỊ TINH GỌN
     // ----------------------------------------------------
@@ -199,6 +223,10 @@ switch ($trang) {
 
     case 'admin_xoa_danh_muc':
         $ctrlAdmin->xoaDanhMuc();
+        break;
+
+    case 'admin_doi_mat_khau':
+        $ctrlAdmin->doiMatKhau();
         break;
 
     // MẶC ĐỊNH

@@ -204,7 +204,7 @@ VALUES
         'nguoi_mua',
         'da_duyet',
         0,
-        'Đồng Nai',
+        'TP. Đồng Nai',
         'Thạnh Phú'
     ),
     (
@@ -230,3 +230,6 @@ VALUES
 
 ALTER TABLE san_pham
 ADD COLUMN danh_sach_anh TEXT NULL AFTER anh;
+
+ALTER TABLE `nguoi_dung`
+ADD COLUMN `phuong_xa` VARCHAR(100) COLLATE utf8mb4_general_ci DEFAULT NULL AFTER `tinh`;

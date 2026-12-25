@@ -8,39 +8,24 @@
 class DonHang {
     private $db;
     private $coCotGiaBanDau = null;
+    private $coCotTongTien = null;
 
     public function __construct($ketnoi) {
         $this->db = $ketnoi;
     }
 
     /**
-     * Tự động kiểm tra xem bảng don_hang đã có cột gia_ban_dau chưa
-     * Nếu chưa có, tự động thực thi lệnh ALTER TABLE an toàn để cập nhật CSDL
+     * Cột gia_ban_dau đã có sẵn trong schema don_hang
      */
     public function coCotGiaBanDau() {
-        if ($this->coCotGiaBanDau !== null) {
-            return $this->coCotGiaBanDau;
-        }
+        return true;
+    }
 
-        try {
-            $check = mysqli_query($this->db, "SHOW COLUMNS FROM don_hang LIKE 'gia_ban_dau'");
-            if ($check && mysqli_num_rows($check) > 0) {
-                $this->coCotGiaBanDau = true;
-                return true;
-            }
-
-            // Thử tự động thêm cột vào CSDL nếu MySQL cho phép
-            $themCot = @mysqli_query($this->db, "ALTER TABLE don_hang ADD COLUMN gia_ban_dau DECIMAL(12, 2) NULL DEFAULT NULL AFTER gia");
-            if ($themCot) {
-                $this->coCotGiaBanDau = true;
-                return true;
-            }
-        } catch (\Throwable $e) {
-            // Tránh văng lỗi nếu MySQL chặn hoặc không có quyền ALTER
-        }
-
-        $this->coCotGiaBanDau = false;
-        return false;
+    /**
+     * Cột tong_tien đã có sẵn trong schema don_hang
+     */
+    public function coCotTongTien() {
+        return true;
     }
 
     // ========================================================
@@ -48,28 +33,33 @@ class DonHang {
     // CHỈ VAI TRÒ 'nguoi_mua' MỚI ĐƯỢC PHÉP THAO TÁC
     // ========================================================
 
-    public function themGioHang($maSanPham, $soLuong = 1, $giaDeNghi = null) {
+    public function themGioHang($maSanPham, $soLuong = 1, $giaDeNghi = null, $ghiChu = '') {
         if (!isset($_SESSION['gio_hang'])) {
             $_SESSION['gio_hang'] = [];
         }
 
         $soLuong = max(0.1, (float)$soLuong);
+        $ghiChuClean = trim((string)$ghiChu);
 
         if (isset($_SESSION['gio_hang'][$maSanPham])) {
             $_SESSION['gio_hang'][$maSanPham]['so_luong'] += $soLuong;
             if ($giaDeNghi !== null && $giaDeNghi > 0) {
                 $_SESSION['gio_hang'][$maSanPham]['gia_de_nghi'] = (float)$giaDeNghi;
             }
+            if ($ghiChuClean !== '') {
+                $_SESSION['gio_hang'][$maSanPham]['ghi_chu'] = $ghiChuClean;
+            }
         } else {
             $_SESSION['gio_hang'][$maSanPham] = [
                 'so_luong'     => $soLuong,
-                'gia_de_nghi'  => ($giaDeNghi !== null && $giaDeNghi > 0) ? (float)$giaDeNghi : null
+                'gia_de_nghi'  => ($giaDeNghi !== null && $giaDeNghi > 0) ? (float)$giaDeNghi : null,
+                'ghi_chu'      => $ghiChuClean
             ];
         }
         return $this->demMonGioHang();
     }
 
-    public function capNhatGioHang($maSanPham, $soLuong, $giaDeNghi = null) {
+    public function capNhatGioHang($maSanPham, $soLuong, $giaDeNghi = null, $ghiChu = null) {
         if (isset($_SESSION['gio_hang'][$maSanPham])) {
             $soLuong = (float)$soLuong;
             if ($soLuong <= 0) {
@@ -79,9 +69,24 @@ class DonHang {
                 if ($giaDeNghi !== null) {
                     $_SESSION['gio_hang'][$maSanPham]['gia_de_nghi'] = ($giaDeNghi > 0) ? (float)$giaDeNghi : null;
                 }
+                if ($ghiChu !== null) {
+                    $_SESSION['gio_hang'][$maSanPham]['ghi_chu'] = trim((string)$ghiChu);
+                }
             }
         }
         return true;
+    }
+
+    public function capNhatGhiChuGioHang($dsGhiChu = []) {
+        if (!is_array($dsGhiChu) || empty($_SESSION['gio_hang'])) {
+            return;
+        }
+        foreach ($dsGhiChu as $maSP => $ghiChu) {
+            $maSpInt = (int)$maSP;
+            if (isset($_SESSION['gio_hang'][$maSpInt])) {
+                $_SESSION['gio_hang'][$maSpInt]['ghi_chu'] = trim((string)$ghiChu);
+            }
+        }
     }
 
     public function xoaKhoiGioHang($maSanPham) {
@@ -107,6 +112,7 @@ class DonHang {
                 $sp['gia_ap_dung']  = ($thongTin['gia_de_nghi'] !== null && $thongTin['gia_de_nghi'] > 0) 
                                       ? $thongTin['gia_de_nghi'] 
                                       : $sp['gia'];
+                $sp['ghi_chu_dat']  = $thongTin['ghi_chu'] ?? '';
                 $danhSachGio[] = $sp;
             } else {
                 unset($_SESSION['gio_hang'][$maSP]);
@@ -126,31 +132,69 @@ class DonHang {
     /**
      * Tạo đơn hàng mới từ giỏ hàng
      */
-    public function taoDonHang($maNguoiMua, $maSanPham, $soLuong, $donVi, $gia, $donViGia, $ghiChu = '', $giaBanDau = null) {
-        if ($this->coCotGiaBanDau()) {
-            if ($giaBanDau === null || (float)$giaBanDau <= 0) {
-                $spGoc = mysqli_fetch_assoc(mysqli_query($this->db, "SELECT gia FROM san_pham WHERE ma_san_pham = " . (int)$maSanPham));
-                $giaBanDau = (!empty($spGoc['gia']) && (float)$spGoc['gia'] > 0) ? (float)$spGoc['gia'] : (float)$gia;
-            }
-            $cauLenh = "INSERT INTO don_hang (ma_nguoi_mua, ma_san_pham, so_luong, don_vi, gia, gia_ban_dau, don_vi_gia, trang_thai, ghi_chu) 
-                        VALUES (?, ?, ?, ?, ?, ?, ?, 'moi', ?)";
-            $stmt = mysqli_prepare($this->db, $cauLenh);
-            mysqli_stmt_bind_param($stmt, "iidsddss", $maNguoiMua, $maSanPham, $soLuong, $donVi, $gia, $giaBanDau, $donViGia, $ghiChu);
-        } else {
-            $cauLenh = "INSERT INTO don_hang (ma_nguoi_mua, ma_san_pham, so_luong, don_vi, gia, don_vi_gia, trang_thai, ghi_chu) 
-                        VALUES (?, ?, ?, ?, ?, ?, 'moi', ?)";
-            $stmt = mysqli_prepare($this->db, $cauLenh);
-            mysqli_stmt_bind_param($stmt, "iidsdss", $maNguoiMua, $maSanPham, $soLuong, $donVi, $gia, $donViGia, $ghiChu);
+    public function taoDonHang($maNguoiMua, $maSanPham, $soLuong, $donVi, $gia, $donViGia, $ghiChu = '', $giaBanDau = null, $tongTien = null) {
+        $coGiaBanDau = $this->coCotGiaBanDau();
+        $coTongTien  = $this->coCotTongTien();
+
+        if ($giaBanDau === null || (float)$giaBanDau <= 0) {
+            $spGoc = mysqli_fetch_assoc(mysqli_query($this->db, "SELECT gia FROM san_pham WHERE ma_san_pham = " . (int)$maSanPham));
+            $giaBanDau = (!empty($spGoc['gia']) && (float)$spGoc['gia'] > 0) ? (float)$spGoc['gia'] : (float)$gia;
         }
+
+        if ($tongTien === null || (float)$tongTien <= 0) {
+            $tongTien = round((float)$gia * (float)$soLuong);
+        }
+
+        $cols = ['ma_nguoi_mua', 'ma_san_pham', 'so_luong', 'don_vi', 'gia'];
+        $placeholders = ['?', '?', '?', '?', '?'];
+        $params = [$maNguoiMua, $maSanPham, $soLuong, $donVi, $gia];
+        $types = "iidsd";
+
+        if ($coGiaBanDau) {
+            $cols[] = 'gia_ban_dau';
+            $placeholders[] = '?';
+            $params[] = $giaBanDau;
+            $types .= "d";
+        }
+        if ($coTongTien) {
+            $cols[] = 'tong_tien';
+            $placeholders[] = '?';
+            $params[] = $tongTien;
+            $types .= "d";
+        }
+
+        $cols[] = 'don_vi_gia';
+        $placeholders[] = '?';
+        $params[] = $donViGia;
+        $types .= "s";
+
+        $cols[] = 'trang_thai';
+        $placeholders[] = "'moi'";
+
+        $cols[] = 'ghi_chu';
+        $placeholders[] = '?';
+        $params[] = $ghiChu;
+        $types .= "s";
+
+        $cauLenh = "INSERT INTO don_hang (" . implode(', ', $cols) . ") VALUES (" . implode(', ', $placeholders) . ")";
+        $stmt = mysqli_prepare($this->db, $cauLenh);
+        mysqli_stmt_bind_param($stmt, $types, ...$params);
         
         if (mysqli_stmt_execute($stmt)) {
             $maDonHang = mysqli_insert_id($this->db);
 
-            // Gửi thông báo đến Nông Hộ sở hữu sản phẩm
-            $sp = mysqli_fetch_assoc(mysqli_query($this->db, "SELECT ma_nong_ho, ten FROM san_pham WHERE ma_san_pham = $maSanPham"));
-            if ($sp) {
-                $noiDung = "Bạn có yêu cầu đặt mua nông sản [" . $sp['ten'] . "] mới. Vui lòng kiểm tra và phản hồi.";
-                $this->guiThongBao($sp['ma_nong_ho'], $noiDung);
+            // Gửi thông báo đến Nông Hộ sở hữu sản phẩm (truy vấn có Prepared Statement & ép kiểu int an toàn)
+            $maSpInt = (int)$maSanPham;
+            $stmtSp = mysqli_prepare($this->db, "SELECT ma_nong_ho, ten FROM san_pham WHERE ma_san_pham = ?");
+            if ($stmtSp) {
+                mysqli_stmt_bind_param($stmtSp, "i", $maSpInt);
+                mysqli_stmt_execute($stmtSp);
+                $resSp = mysqli_stmt_get_result($stmtSp);
+                $sp = mysqli_fetch_assoc($resSp);
+                if ($sp) {
+                    $noiDung = "Bạn có yêu cầu đặt mua nông sản [" . $sp['ten'] . "] mới. Vui lòng kiểm tra và phản hồi.";
+                    $this->guiThongBao((int)$sp['ma_nong_ho'], $noiDung);
+                }
             }
 
             return $maDonHang;
@@ -168,8 +212,8 @@ class DonHang {
         $cauLenh = "SELECT dh.*, sp.ten AS ten_san_pham, sp.anh, sp.ma_nong_ho,
                     sp.gia AS gia_goc_sp, sp.don_vi_gia AS don_vi_gia_sp,
                     sp.san_luong AS san_luong_kho, sp.don_vi_san_luong,
-                    nm.ho_ten AS ten_nguoi_mua, nm.sdt AS sdt_nguoi_mua, nm.dia_chi AS dia_chi_nguoi_mua, nm.tinh AS tinh_nguoi_mua,
-                    nh.ho_ten AS ten_nong_ho, nh.sdt AS sdt_nong_ho, nh.tinh AS tinh_nong_ho, nh.dia_chi AS dia_chi_nong_ho
+                    nm.ho_ten AS ten_nguoi_mua, nm.sdt AS sdt_nguoi_mua, nm.dia_chi AS dia_chi_nguoi_mua, nm.phuong_xa AS phuong_xa_nguoi_mua, nm.tinh AS tinh_nguoi_mua,
+                    nh.ho_ten AS ten_nong_ho, nh.sdt AS sdt_nong_ho, nh.tinh AS tinh_nong_ho, nh.phuong_xa AS phuong_xa_nong_ho, nh.dia_chi AS dia_chi_nong_ho
                     FROM don_hang dh
                     JOIN san_pham sp ON dh.ma_san_pham = sp.ma_san_pham
                     JOIN nguoi_dung nm ON dh.ma_nguoi_mua = nm.ma_nguoi_dung
@@ -223,8 +267,7 @@ class DonHang {
                 $cauLenh .= "AND (
                     (CASE 
                         WHEN dh.don_vi IN ('tấn', 'tan') THEN dh.so_luong * 1000
-                        WHEN dh.don_vi IN ('tạ', 'ta') THEN dh.so_luong * 100
-                        WHEN dh.don_vi IN ('yến', 'yen') THEN dh.so_luong * 10
+                        WHEN dh.don_vi IN ('nửa ký', 'nua ky', 'nửa_ký', 'nua_ky') THEN dh.so_luong * 0.5
                         ELSE dh.so_luong 
                     END) >= 500
                 ) ";
@@ -232,8 +275,7 @@ class DonHang {
                 $cauLenh .= "AND (
                     (CASE 
                         WHEN dh.don_vi IN ('tấn', 'tan') THEN dh.so_luong * 1000
-                        WHEN dh.don_vi IN ('tạ', 'ta') THEN dh.so_luong * 100
-                        WHEN dh.don_vi IN ('yến', 'yen') THEN dh.so_luong * 10
+                        WHEN dh.don_vi IN ('nửa ký', 'nua ky', 'nửa_ký', 'nua_ky') THEN dh.so_luong * 0.5
                         ELSE dh.so_luong 
                     END) < 500
                 ) ";
@@ -301,7 +343,7 @@ class DonHang {
     }
 
     /**
-     * Đếm số lượng đơn hàng theo từng tab phục vụ hiển thị badge số lượng
+     * Đếm số lượng đơn hàng theo từng tab để hiện con số trên mỗi tab
      */
     public function demTheoCacTab($maNguoiDung, $vaiTro) {
         $dem = [
@@ -354,8 +396,8 @@ class DonHang {
         $cauLenh = "SELECT dh.*, sp.ten AS ten_san_pham, sp.anh, sp.ma_nong_ho,
                     sp.gia AS gia_goc_sp, sp.don_vi_gia AS don_vi_gia_sp,
                     sp.san_luong AS san_luong_kho, sp.don_vi_san_luong,
-                    nm.ho_ten AS ten_nguoi_mua, nm.sdt AS sdt_nguoi_mua, nm.dia_chi AS dia_chi_nguoi_mua, nm.tinh AS tinh_nguoi_mua,
-                    nh.ho_ten AS ten_nong_ho, nh.sdt AS sdt_nong_ho, nh.tinh AS tinh_nong_ho, nh.dia_chi AS dia_chi_nong_ho
+                    nm.ho_ten AS ten_nguoi_mua, nm.sdt AS sdt_nguoi_mua, nm.dia_chi AS dia_chi_nguoi_mua, nm.phuong_xa AS phuong_xa_nguoi_mua, nm.tinh AS tinh_nguoi_mua,
+                    nh.ho_ten AS ten_nong_ho, nh.sdt AS sdt_nong_ho, nh.tinh AS tinh_nong_ho, nh.phuong_xa AS phuong_xa_nong_ho, nh.dia_chi AS dia_chi_nong_ho
                     FROM don_hang dh
                     JOIN san_pham sp ON dh.ma_san_pham = sp.ma_san_pham
                     JOIN nguoi_dung nm ON dh.ma_nguoi_mua = nm.ma_nguoi_dung
@@ -369,117 +411,302 @@ class DonHang {
 
     /**
      * Nông Hộ báo giá mới / chiết khấu sỉ (chuyển sang 'da_bao_gia')
+     * Tự tính lại tổng tiền trên server từ giá mới, số lượng trong CSDL và số tiền giảm hợp lệ.
      */
-    public function nongHoBaoGia($maDonHang, $maNongHo, $giaMoi, $ghiChu = null, $giaBanDau = null) {
+    public function nongHoBaoGia($maDonHang, $maNongHo, $giaMoi, $ghiChu = null, $tienGiam = 0) {
+        $maDonHang = (int)$maDonHang;
+        $maNongHo  = (int)$maNongHo;
+        $giaMoi    = (float)$giaMoi;
+        $tienGiam  = max(0, round((float)$tienGiam));
+
+        if ($maDonHang <= 0 || $giaMoi <= 0) {
+            return ['thanh_cong' => false, 'thong_bao' => 'Mức giá báo lại phải lớn hơn 0.'];
+        }
+
         $don = $this->chiTiet($maDonHang);
-        if (!$don || $don['ma_nong_ho'] != $maNongHo || !in_array($don['trang_thai'], ['moi', 'da_bao_gia'])) {
-            return false;
+        if (!$don || (int)$don['ma_nong_ho'] !== $maNongHo || !in_array($don['trang_thai'], ['moi', 'da_bao_gia'], true)) {
+            return ['thanh_cong' => false, 'thong_bao' => 'Không thể gửi báo giá cho đơn hàng này.'];
         }
 
         $coGiaBanDau = $this->coCotGiaBanDau();
-        $giaBanDauCapNhat = !empty($don['gia_ban_dau']) && (float)$don['gia_ban_dau'] > 0 
-            ? (float)$don['gia_ban_dau'] 
-            : (($giaBanDau !== null && (float)$giaBanDau > 0) ? (float)$giaBanDau : (float)$don['gia']);
+        $coTongTien  = $this->coCotTongTien();
+
+        // Luôn lấy giá ban đầu từ CSDL, không tin cậy dữ liệu gửi từ client
+        $giaBanDauCapNhat = (!empty($don['gia_ban_dau']) && (float)$don['gia_ban_dau'] > 0)
+            ? (float)$don['gia_ban_dau']
+            : (float)$don['gia'];
+
+        $tienHangCoSo = round($giaMoi * (float)$don['so_luong']);
+        if ($tienHangCoSo > 0 && $tienGiam >= $tienHangCoSo) {
+            return [
+                'thanh_cong' => false,
+                'thong_bao'  => 'Số tiền bớt cho khách phải nhỏ hơn tổng tiền hàng (' . dinh_dang_tien($tienHangCoSo) . ').'
+            ];
+        }
+
+        $tongTienCapNhat = round($tienHangCoSo - $tienGiam);
+
+        $setParts = ["gia = ?", "trang_thai = 'da_bao_gia'"];
+        $params   = [$giaMoi];
+        $types    = "d";
 
         if ($coGiaBanDau) {
-            if ($ghiChu !== null && trim($ghiChu) !== '') {
-                $cauLenh = "UPDATE don_hang SET gia = ?, gia_ban_dau = ?, ghi_chu = ?, trang_thai = 'da_bao_gia' WHERE ma_don_hang = ?";
-                $stmt = mysqli_prepare($this->db, $cauLenh);
-                mysqli_stmt_bind_param($stmt, "ddsi", $giaMoi, $giaBanDauCapNhat, $ghiChu, $maDonHang);
-            } else {
-                $cauLenh = "UPDATE don_hang SET gia = ?, gia_ban_dau = ?, trang_thai = 'da_bao_gia' WHERE ma_don_hang = ?";
-                $stmt = mysqli_prepare($this->db, $cauLenh);
-                mysqli_stmt_bind_param($stmt, "ddi", $giaMoi, $giaBanDauCapNhat, $maDonHang);
-            }
-        } else {
-            if ($ghiChu !== null && trim($ghiChu) !== '') {
-                $cauLenh = "UPDATE don_hang SET gia = ?, ghi_chu = ?, trang_thai = 'da_bao_gia' WHERE ma_don_hang = ?";
-                $stmt = mysqli_prepare($this->db, $cauLenh);
-                mysqli_stmt_bind_param($stmt, "dsi", $giaMoi, $ghiChu, $maDonHang);
-            } else {
-                $cauLenh = "UPDATE don_hang SET gia = ?, trang_thai = 'da_bao_gia' WHERE ma_don_hang = ?";
-                $stmt = mysqli_prepare($this->db, $cauLenh);
-                mysqli_stmt_bind_param($stmt, "di", $giaMoi, $maDonHang);
-            }
+            $setParts[] = "gia_ban_dau = ?";
+            $params[]   = $giaBanDauCapNhat;
+            $types     .= "d";
         }
+        if ($coTongTien) {
+            $setParts[] = "tong_tien = ?";
+            $params[]   = $tongTienCapNhat;
+            $types     .= "d";
+        }
+        if ($ghiChu !== null && trim($ghiChu) !== '') {
+            $setParts[] = "ghi_chu = ?";
+            $params[]   = $ghiChu;
+            $types     .= "s";
+        }
+
+        $cauLenh = "UPDATE don_hang SET " . implode(", ", $setParts) . " WHERE ma_don_hang = ?";
+        $params[] = $maDonHang;
+        $types   .= "i";
+
+        $stmt = mysqli_prepare($this->db, $cauLenh);
+        mysqli_stmt_bind_param($stmt, $types, ...$params);
         
         if (mysqli_stmt_execute($stmt)) {
             $maHienThi = ma_hien_thi('don_hang', $maDonHang);
-            $thongBao = "Nông hộ [" . $don['ten_nong_ho'] . "] đã gửi mức báo giá mới (" . dinh_dang_tien($giaMoi) . " đ/" . $don['don_vi_gia'] . ") cho đơn hàng #" . $maHienThi . ".";
+            $thongBao = "Nông hộ [" . $don['ten_nong_ho'] . "] đã gửi mức báo giá mới (" . dinh_dang_tien($tongTienCapNhat) . " tổng cộng) cho đơn hàng #" . $maHienThi . ".";
             if (!empty($ghiChu)) {
                 $thongBao .= " Kèm lưu ý: " . $ghiChu;
             }
             $this->guiThongBao($don['ma_nguoi_mua'], $thongBao);
-            return true;
+            return ['thanh_cong' => true, 'tong_tien' => $tongTienCapNhat];
         }
-        return false;
+        return ['thanh_cong' => false, 'thong_bao' => 'Không thể gửi báo giá cho đơn hàng này.'];
     }
 
     /**
      * Chấp nhận đơn / Xác nhận đồng thuận (Chuyển sang 'da_xac_nhan' và TỰ ĐỘNG TRỪ KHO)
-     * Hỗ trợ Nông Hộ chỉnh giá chốt & giảm giá sỉ động trực tiếp khi chốt đơn ($giaChot, $ghiChu)
+     * - KIỂM TRA CHẶT TỒN KHO TRƯỚC KHI CHỐT ĐƠN (CHỐNG OVERSELLING / BÁN VƯỢT KHO)
+     * - DÙNG TRANSACTION ĐẢM BẢO KHÔNG BỊ TRỪ KHO OAN NẾU LỖI HỆ THỐNG
+     * Hỗ trợ Nông Hộ chỉnh giá chốt & tiền bớt trực tiếp khi chốt đơn ($giaChot, $ghiChu, $tienGiam)
      */
-    public function xacNhanDonHang($maDonHang, $maNguoiThaoTac, $vaiTro, $modelSanPham, $giaChot = null, $ghiChu = null, $giaBanDau = null) {
-        $don = $this->chiTiet($maDonHang);
-        if (!$don) return false;
+    public function xacNhanDonHang($maDonHang, $maNguoiThaoTac, $vaiTro, $modelSanPham, $giaChot = null, $ghiChu = null, $tienGiam = 0) {
+        $maDonHang = (int)$maDonHang;
+        if ($maDonHang <= 0) {
+            return ['thanh_cong' => false, 'thong_bao' => 'Không tìm thấy thông tin đơn hàng cần xác nhận.'];
+        }
 
-        // Kiểm tra quyền: Nếu ở 'moi' thì Nông hộ xác nhận; Nếu ở 'da_bao_gia' thì Người mua chấp nhận giá
-        if ($vaiTro === 'nong_ho' && $don['ma_nong_ho'] != $maNguoiThaoTac) return false;
-        if ($vaiTro === 'nguoi_mua' && $don['ma_nguoi_mua'] != $maNguoiThaoTac) return false;
+        // Bắt đầu giao dịch an toàn (Transaction) & khóa dòng đơn hàng chống chốt / trừ kho 2 lần đồng thời
+        mysqli_begin_transaction($this->db);
 
-        $coGiaBanDau = $this->coCotGiaBanDau();
-        $giaBanDauCapNhat = !empty($don['gia_ban_dau']) && (float)$don['gia_ban_dau'] > 0 
-            ? (float)$don['gia_ban_dau'] 
-            : (($giaBanDau !== null && (float)$giaBanDau > 0) ? (float)$giaBanDau : (float)$don['gia']);
+        try {
+            $stmtLockDon = mysqli_prepare($this->db, "SELECT ma_don_hang, trang_thai FROM don_hang WHERE ma_don_hang = ? FOR UPDATE");
+            if (!$stmtLockDon) {
+                mysqli_rollback($this->db);
+                return ['thanh_cong' => false, 'thong_bao' => 'Lỗi hệ thống khi kiểm tra đơn hàng. Vui lòng thử lại.'];
+            }
+            mysqli_stmt_bind_param($stmtLockDon, "i", $maDonHang);
+            mysqli_stmt_execute($stmtLockDon);
+            $donLock = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtLockDon));
+            if (!$donLock) {
+                mysqli_rollback($this->db);
+                return ['thanh_cong' => false, 'thong_bao' => 'Không tìm thấy thông tin đơn hàng cần xác nhận.'];
+            }
 
-        // Nếu Nông Hộ chủ động chỉnh giá chốt riêng cho đơn khi bấm Chốt Đơn
-        if ($vaiTro === 'nong_ho' && $giaChot !== null && (float)$giaChot > 0) {
-            $giaMoi = (float)$giaChot;
-            if ($coGiaBanDau) {
-                if ($ghiChu !== null && trim($ghiChu) !== '') {
-                    $cauLenh = "UPDATE don_hang SET gia = ?, gia_ban_dau = ?, ghi_chu = ?, trang_thai = 'da_xac_nhan' WHERE ma_don_hang = ?";
-                    $stmt = mysqli_prepare($this->db, $cauLenh);
-                    mysqli_stmt_bind_param($stmt, "ddsi", $giaMoi, $giaBanDauCapNhat, $ghiChu, $maDonHang);
-                } else {
-                    $cauLenh = "UPDATE don_hang SET gia = ?, gia_ban_dau = ?, trang_thai = 'da_xac_nhan' WHERE ma_don_hang = ?";
-                    $stmt = mysqli_prepare($this->db, $cauLenh);
-                    mysqli_stmt_bind_param($stmt, "ddi", $giaMoi, $giaBanDauCapNhat, $maDonHang);
+            $don = $this->chiTiet($maDonHang);
+            if (!$don) {
+                mysqli_rollback($this->db);
+                return ['thanh_cong' => false, 'thong_bao' => 'Không tìm thấy thông tin đơn hàng cần xác nhận.'];
+            }
+
+            // Kiểm tra quyền: Nông hộ chỉ thao tác đơn của vườn mình; Người mua chỉ thao tác đơn của mình
+            if ($vaiTro === 'nong_ho' && (int)$don['ma_nong_ho'] !== (int)$maNguoiThaoTac) {
+                mysqli_rollback($this->db);
+                return ['thanh_cong' => false, 'thong_bao' => 'Bạn không có quyền thao tác trên đơn hàng của nhà vườn khác.'];
+            }
+            if ($vaiTro === 'nguoi_mua' && (int)$don['ma_nguoi_mua'] !== (int)$maNguoiThaoTac) {
+                mysqli_rollback($this->db);
+                return ['thanh_cong' => false, 'thong_bao' => 'Bạn không có quyền thao tác trên đơn hàng của người mua khác.'];
+            }
+            if (!in_array($vaiTro, ['nong_ho', 'nguoi_mua'], true)) {
+                mysqli_rollback($this->db);
+                return ['thanh_cong' => false, 'thong_bao' => 'Tài khoản của bạn không có quyền xác nhận đơn hàng.'];
+            }
+
+            // Đơn đã chốt hoặc đã hoàn thành / đã hủy thì không được xác nhận lại
+            if ($don['trang_thai'] === 'da_xac_nhan') {
+                mysqli_rollback($this->db);
+                return ['thanh_cong' => false, 'thong_bao' => 'Đơn hàng này đã được xác nhận trước đó.'];
+            }
+            if (in_array($don['trang_thai'], ['hoan_thanh', 'da_huy'], true)) {
+                mysqli_rollback($this->db);
+                return ['thanh_cong' => false, 'thong_bao' => 'Đơn hàng đã hoàn thành hoặc đã bị hủy, không thể chốt đơn.'];
+            }
+
+            // Khóa dòng sản phẩm để đọc tồn kho mới nhất trước khi trừ kho
+            $maSanPhamInt = (int)$don['ma_san_pham'];
+            $stmtLockSp = mysqli_prepare($this->db, "SELECT ma_san_pham FROM san_pham WHERE ma_san_pham = ? FOR UPDATE");
+            if ($stmtLockSp) {
+                mysqli_stmt_bind_param($stmtLockSp, "i", $maSanPhamInt);
+                mysqli_stmt_execute($stmtLockSp);
+                mysqli_stmt_get_result($stmtLockSp);
+            }
+
+            // =========================================================================
+            // KIỂM TRA TỒN KHO TRƯỚC KHI CHỐT ĐƠN (CHỐNG OVERSELLING / BÁN VƯỢT TỒN KHO)
+            // =========================================================================
+            $sp = $modelSanPham->chiTiet($maSanPhamInt);
+            if (!$sp || (int)$sp['an'] === 1) {
+                mysqli_rollback($this->db);
+                return [
+                    'thanh_cong' => false, 
+                    'thong_bao'  => 'Nông sản này hiện không còn kinh doanh hoặc đã bị ẩn khỏi sàn.'
+                ];
+            }
+
+            // Quy đổi số lượng đặt mua sang đơn vị tính của kho sản phẩm
+            $coTheQuyDoiKho = true;
+            $soLuongTruKho  = quy_doi_don_vi($don['so_luong'], $don['don_vi'], $sp['don_vi_san_luong'], $coTheQuyDoiKho);
+            $sanLuongHienCo = (float)$sp['san_luong'];
+
+            if (!$coTheQuyDoiKho) {
+                mysqli_rollback($this->db);
+                return [
+                    'thanh_cong' => false,
+                    'thong_bao'  => 'Đơn vị đặt mua (' . $don['don_vi'] . ') và đơn vị kho (' . $sp['don_vi_san_luong'] . ') không cùng nhóm quy đổi. Vui lòng cập nhật lại đơn vị sản phẩm hoặc hủy đơn này.'
+                ];
+            }
+
+            if ($sanLuongHienCo <= 0 || ($sp['tinh_trang'] ?? '') === 'het_hang') {
+                mysqli_rollback($this->db);
+                return [
+                    'thanh_cong' => false,
+                    'thong_bao'  => 'Nông sản "' . $sp['ten'] . '" hiện đã hết hàng trong vườn. Không thể xác nhận chốt đơn.'
+                ];
+            }
+
+            if ($soLuongTruKho > $sanLuongHienCo) {
+                mysqli_rollback($this->db);
+                return [
+                    'thanh_cong' => false,
+                    'thong_bao'  => 'Vườn không đủ hàng để chốt đơn! Hiện chỉ còn ' . dinh_dang_so_luong($sanLuongHienCo) . ' ' . $sp['don_vi_san_luong'] . ', nhưng đơn hàng cần ' . dinh_dang_so_luong($soLuongTruKho) . ' ' . $sp['don_vi_san_luong'] . '. Bạn hãy trao đổi lại số lượng với khách hoặc hủy đơn.'
+                ];
+            }
+
+            if ($soLuongTruKho > 0 && $soLuongTruKho < 0.01 - 0.000001) {
+                mysqli_rollback($this->db);
+                return [
+                    'thanh_cong' => false,
+                    'thong_bao'  => 'Số lượng quy đổi (' . $soLuongTruKho . ' ' . $sp['don_vi_san_luong'] . ') quá nhỏ so với đơn vị kho nên không thể trừ kho chính xác. Vui lòng thương lượng tăng số lượng hoặc hủy đơn.'
+                ];
+            }
+
+            $coGiaBanDau = $this->coCotGiaBanDau();
+            $coTongTien  = $this->coCotTongTien();
+
+            // Luôn xác định giá ban đầu và tổng tiền trên server (không nhận tong_tien từ client)
+            $giaBanDauCapNhat = (!empty($don['gia_ban_dau']) && (float)$don['gia_ban_dau'] > 0)
+                ? (float)$don['gia_ban_dau']
+                : (float)$don['gia'];
+
+            $tienGiam = max(0, round((float)$tienGiam));
+            $tongTienCapNhat = (!empty($don['tong_tien']) && (float)$don['tong_tien'] > 0)
+                ? (float)$don['tong_tien']
+                : round((float)$don['gia'] * (float)$don['so_luong']);
+
+            if ($vaiTro === 'nong_ho' && $giaChot !== null && (float)$giaChot > 0) {
+                $tienHangCoSo = round((float)$giaChot * (float)$don['so_luong']);
+                if ($tienHangCoSo > 0 && $tienGiam >= $tienHangCoSo) {
+                    mysqli_rollback($this->db);
+                    return [
+                        'thanh_cong' => false,
+                        'thong_bao'  => 'Số tiền bớt cho khách phải nhỏ hơn tổng tiền hàng (' . dinh_dang_tien($tienHangCoSo) . ').'
+                    ];
                 }
+                $tongTienCapNhat = round($tienHangCoSo - $tienGiam);
+            }
+
+            // Bước 1: Trừ kho với điều kiện san_luong >= $soLuongTruKho (Đảm bảo an toàn tuyệt đối)
+            $truKhoOk = $modelSanPham->truKho($don['ma_san_pham'], $soLuongTruKho);
+            if (!$truKhoOk) {
+                mysqli_rollback($this->db);
+                return [
+                    'thanh_cong' => false,
+                    'thong_bao'  => 'Không thể trừ tồn kho do sản phẩm vừa được đơn khác chốt mua hoặc sản lượng không đủ. Vui lòng kiểm tra lại kho.'
+                ];
+            }
+
+            // Bước 2: Cập nhật đơn hàng sang trạng thái 'da_xac_nhan' (ràng buộc trạng thái cũ chống chốt đúp)
+            // Nếu Nông Hộ chủ động chỉnh giá chốt riêng cho đơn khi bấm Chốt Đơn
+            if ($vaiTro === 'nong_ho' && $giaChot !== null && (float)$giaChot > 0) {
+                $giaMoi = (float)$giaChot;
+
+                $setParts = ["gia = ?", "trang_thai = 'da_xac_nhan'"];
+                $params   = [$giaMoi];
+                $types    = "d";
+
+                if ($coGiaBanDau) {
+                    $setParts[] = "gia_ban_dau = ?";
+                    $params[]   = $giaBanDauCapNhat;
+                    $types     .= "d";
+                }
+                if ($coTongTien) {
+                    $setParts[] = "tong_tien = ?";
+                    $params[]   = $tongTienCapNhat;
+                    $types     .= "d";
+                }
+                if ($ghiChu !== null && trim($ghiChu) !== '') {
+                    $setParts[] = "ghi_chu = ?";
+                    $params[]   = $ghiChu;
+                    $types     .= "s";
+                }
+
+                $cauLenh = "UPDATE don_hang SET " . implode(", ", $setParts) . " WHERE ma_don_hang = ? AND trang_thai IN ('moi', 'da_bao_gia')";
+                $params[] = $maDonHang;
+                $types   .= "i";
+
+                $stmt = mysqli_prepare($this->db, $cauLenh);
+                mysqli_stmt_bind_param($stmt, $types, ...$params);
             } else {
-                if ($ghiChu !== null && trim($ghiChu) !== '') {
-                    $cauLenh = "UPDATE don_hang SET gia = ?, ghi_chu = ?, trang_thai = 'da_xac_nhan' WHERE ma_don_hang = ?";
-                    $stmt = mysqli_prepare($this->db, $cauLenh);
-                    mysqli_stmt_bind_param($stmt, "dsi", $giaMoi, $ghiChu, $maDonHang);
-                } else {
-                    $cauLenh = "UPDATE don_hang SET gia = ?, trang_thai = 'da_xac_nhan' WHERE ma_don_hang = ?";
-                    $stmt = mysqli_prepare($this->db, $cauLenh);
-                    mysqli_stmt_bind_param($stmt, "di", $giaMoi, $maDonHang);
-                }
+                $cauLenh = "UPDATE don_hang SET trang_thai = 'da_xac_nhan' WHERE ma_don_hang = ? AND trang_thai IN ('moi', 'da_bao_gia')";
+                $stmt = mysqli_prepare($this->db, $cauLenh);
+                mysqli_stmt_bind_param($stmt, "i", $maDonHang);
             }
-        } else {
-            $cauLenh = "UPDATE don_hang SET trang_thai = 'da_xac_nhan' WHERE ma_don_hang = ?";
-            $stmt = mysqli_prepare($this->db, $cauLenh);
-            mysqli_stmt_bind_param($stmt, "i", $maDonHang);
-        }
-        
-        if (mysqli_stmt_execute($stmt)) {
-            // TỰ ĐỘNG TRỪ SẢN LƯỢNG KHO TẠI BƯỚC NÀY (QUY ĐỔI CHUẨN ĐƠN VỊ KHO THEO PHƯƠNG ÁN 3)
-            $sp = $modelSanPham->chiTiet($don['ma_san_pham']);
-            if ($sp) {
-                $soLuongTruKho = quy_doi_don_vi($don['so_luong'], $don['don_vi'], $sp['don_vi_san_luong']);
-                $modelSanPham->truKho($don['ma_san_pham'], $soLuongTruKho);
+            
+            if (mysqli_stmt_execute($stmt) && mysqli_stmt_affected_rows($stmt) === 1) {
+                // Xác nhận thành công: Lưu toàn bộ thay đổi vào CSDL
+                mysqli_commit($this->db);
+
+                // Gửi thông báo cho đối tác
+                $nguoiNhan = ($vaiTro === 'nong_ho') ? $don['ma_nguoi_mua'] : $don['ma_nong_ho'];
+                $thongDiep = "Đơn hàng nông sản [" . $don['ten_san_pham'] . "] đã được hai bên đồng thuận xác nhận chốt đơn.";
+                if ($vaiTro === 'nong_ho' && $giaChot !== null && (float)$giaChot > 0) {
+                    $thongDiep = "Nông hộ [" . $don['ten_nong_ho'] . "] đã chốt đơn hàng [" . $don['ten_san_pham'] . "] với tổng thanh toán là " . dinh_dang_tien($tongTienCapNhat ?? ($giaChot * $don['so_luong'])) . ".";
+                }
+                $this->guiThongBao($nguoiNhan, $thongDiep);
+
+                return [
+                    'thanh_cong' => true,
+                    'tong_tien'  => $tongTienCapNhat,
+                    'gia_chot'   => $giaChot,
+                    'thong_bao'  => 'Đã chốt đơn hàng thành công và hệ thống đã tự động trừ sản lượng tồn kho.'
+                ];
             }
 
-            // Gửi thông báo cho đối tác
-            $nguoiNhan = ($vaiTro === 'nong_ho') ? $don['ma_nguoi_mua'] : $don['ma_nong_ho'];
-            $thongDiep = "Đơn hàng nông sản [" . $don['ten_san_pham'] . "] đã được hai bên đồng thuận xác nhận chốt đơn.";
-            if ($vaiTro === 'nong_ho' && $giaChot !== null && (float)$giaChot > 0 && (float)$giaChot != (float)$don['gia']) {
-                $thongDiep = "Nông hộ [" . $don['ten_nong_ho'] . "] đã chốt đơn hàng [" . $don['ten_san_pham'] . "] với mức giá ưu đãi " . dinh_dang_tien($giaChot) . " đ/" . $don['don_vi_gia'] . ".";
-            }
-            $this->guiThongBao($nguoiNhan, $thongDiep);
-            return true;
+            // Nếu cập nhật đơn hàng thất bại hoặc đã bị chốt trước đó: Rollback lại sản lượng kho
+            mysqli_rollback($this->db);
+            return [
+                'thanh_cong' => false,
+                'thong_bao'  => 'Đơn hàng đã được xử lý trước đó hoặc không thể cập nhật trạng thái. Vui lòng tải lại trang.'
+            ];
+        } catch (\Throwable $e) {
+            mysqli_rollback($this->db);
+            return [
+                'thanh_cong' => false,
+                'thong_bao'  => 'Lỗi hệ thống khi xác nhận đơn hàng. Vui lòng thử lại.'
+            ];
         }
-        return false;
     }
 
     /**
@@ -502,11 +729,19 @@ class DonHang {
     }
 
     /**
-     * Hủy đơn hàng
+     * Hủy đơn hàng (Chỉ người mua hoặc nông hộ trong đơn mới có quyền hủy)
      */
     public function huyDonHang($maDonHang, $maNguoiThaoTac, $vaiTro) {
         $don = $this->chiTiet($maDonHang);
         if (!$don) return false;
+
+        // BẢO MẬT CHỐNG IDOR: Kiểm tra chặt chẽ quyền chủ thể của đơn hàng
+        // Chỉ đúng Người Mua đặt đơn hoặc đúng Nông Hộ bán hàng mới được phép hủy
+        $laNguoiMua = ((int)$don['ma_nguoi_mua'] === (int)$maNguoiThaoTac);
+        $laNongHo   = ((int)$don['ma_nong_ho'] === (int)$maNguoiThaoTac);
+        if (!$laNguoiMua && !$laNongHo) {
+            return false; // Ngăn chặn tài khoản khác can thiệp trái phép
+        }
 
         // Đơn đã chốt (da_xac_nhan) không cho phép bên nào tự ý hủy bỏ
         if ($don['trang_thai'] === 'da_xac_nhan') {
@@ -562,10 +797,17 @@ class DonHang {
         return $row['dem'] ?? 0;
     }
 
-    public function danhDauDaDoc($maNguoiDung) {
-        $cauLenh = "UPDATE thong_bao SET da_doc = 1 WHERE ma_nguoi_nhan = ?";
-        $stmt = mysqli_prepare($this->db, $cauLenh);
-        mysqli_stmt_bind_param($stmt, "i", $maNguoiDung);
+    public function danhDauDaDoc($maNguoiDung, $maThongBao = null) {
+        if ($maThongBao !== null && (int)$maThongBao > 0) {
+            $cauLenh = "UPDATE thong_bao SET da_doc = 1 WHERE ma_nguoi_nhan = ? AND ma_thong_bao = ?";
+            $stmt = mysqli_prepare($this->db, $cauLenh);
+            $maTb = (int)$maThongBao;
+            mysqli_stmt_bind_param($stmt, "ii", $maNguoiDung, $maTb);
+        } else {
+            $cauLenh = "UPDATE thong_bao SET da_doc = 1 WHERE ma_nguoi_nhan = ?";
+            $stmt = mysqli_prepare($this->db, $cauLenh);
+            mysqli_stmt_bind_param($stmt, "i", $maNguoiDung);
+        }
         return mysqli_stmt_execute($stmt);
     }
 
@@ -600,7 +842,7 @@ class DonHang {
                 break;
         }
 
-        // 1. Chỉ số tổng quan KPI
+        // 1. Tính 4 chỉ số thống kê tổng quan
         $sqlKPI = "SELECT 
             COUNT(CASE WHEN dh.trang_thai IN ('da_xac_nhan', 'hoan_thanh') THEN 1 END) AS so_don_thanh_cong,
             COUNT(CASE WHEN dh.trang_thai IN ('moi', 'da_bao_gia') THEN 1 END) AS so_don_dang_xu_ly,
@@ -610,24 +852,21 @@ class DonHang {
             COALESCE(SUM(CASE WHEN dh.trang_thai IN ('da_xac_nhan', 'hoan_thanh') THEN (
                 CASE 
                     WHEN dh.don_vi IN ('tấn', 'tan') THEN dh.so_luong * 1000
-                    WHEN dh.don_vi IN ('tạ', 'ta') THEN dh.so_luong * 100
-                    WHEN dh.don_vi IN ('yến', 'yen') THEN dh.so_luong * 10
+                    WHEN dh.don_vi IN ('nửa ký', 'nua ky', 'nửa_ký', 'nua_ky') THEN dh.so_luong * 0.5
                     ELSE dh.so_luong 
                 END
             ) ELSE 0 END), 0) AS tong_san_luong_kg,
             COUNT(CASE WHEN dh.trang_thai IN ('da_xac_nhan', 'hoan_thanh') AND (
                 CASE 
                     WHEN dh.don_vi IN ('tấn', 'tan') THEN dh.so_luong * 1000
-                    WHEN dh.don_vi IN ('tạ', 'ta') THEN dh.so_luong * 100
-                    WHEN dh.don_vi IN ('yến', 'yen') THEN dh.so_luong * 10
+                    WHEN dh.don_vi IN ('nửa ký', 'nua ky', 'nửa_ký', 'nua_ky') THEN dh.so_luong * 0.5
                     ELSE dh.so_luong 
                 END
             ) >= 500 THEN 1 END) AS so_don_si,
             COUNT(CASE WHEN dh.trang_thai IN ('da_xac_nhan', 'hoan_thanh') AND (
                 CASE 
                     WHEN dh.don_vi IN ('tấn', 'tan') THEN dh.so_luong * 1000
-                    WHEN dh.don_vi IN ('tạ', 'ta') THEN dh.so_luong * 100
-                    WHEN dh.don_vi IN ('yến', 'yen') THEN dh.so_luong * 10
+                    WHEN dh.don_vi IN ('nửa ký', 'nua ky', 'nửa_ký', 'nua_ky') THEN dh.so_luong * 0.5
                     ELSE dh.so_luong 
                 END
             ) < 500 THEN 1 END) AS so_don_le
@@ -665,8 +904,7 @@ class DonHang {
             COUNT(*) AS so_loai_sp,
             COALESCE(SUM(CASE 
                 WHEN don_vi_san_luong IN ('tấn', 'tan') THEN san_luong * 1000
-                WHEN don_vi_san_luong IN ('tạ', 'ta') THEN san_luong * 100
-                WHEN don_vi_san_luong IN ('yến', 'yen') THEN san_luong * 10
+                WHEN don_vi_san_luong IN ('nửa ký', 'nua ky', 'nửa_ký', 'nua_ky') THEN san_luong * 0.5
                 ELSE san_luong 
             END), 0) AS tong_kho_kg,
             COUNT(CASE WHEN tinh_trang = 'sap_thu_hoach' THEN 1 END) AS so_sp_sap_thu_hoach
@@ -715,7 +953,7 @@ class DonHang {
                 break;
         }
 
-        // 1. Chỉ số KPI
+        // 1. Tính 4 chỉ số thống kê tổng quan
         $coGiaBanDau = $this->coCotGiaBanDau();
         $selectTietKiem = $coGiaBanDau
             ? "COALESCE(SUM(CASE WHEN dh.trang_thai IN ('da_xac_nhan', 'hoan_thanh') AND dh.gia_ban_dau > dh.gia THEN ((dh.gia_ban_dau - dh.gia) * dh.so_luong) ELSE 0 END), 0) AS tong_tiet_kiem,"
@@ -735,8 +973,7 @@ class DonHang {
             COALESCE(SUM(CASE WHEN dh.trang_thai IN ('da_xac_nhan', 'hoan_thanh') THEN (
                 CASE 
                     WHEN dh.don_vi IN ('tấn', 'tan') THEN dh.so_luong * 1000
-                    WHEN dh.don_vi IN ('tạ', 'ta') THEN dh.so_luong * 100
-                    WHEN dh.don_vi IN ('yến', 'yen') THEN dh.so_luong * 10
+                    WHEN dh.don_vi IN ('nửa ký', 'nua ky', 'nửa_ký', 'nua_ky') THEN dh.so_luong * 0.5
                     ELSE dh.so_luong 
                 END
             ) ELSE 0 END), 0) AS tong_khoi_luong_kg

@@ -13,13 +13,16 @@ class SanPham {
     }
 
     /**
-     * Tự động chuyển các sản phẩm 'sap_thu_hoach' thành 'con_hang' khi đã đến hoặc qua ngày thu hoạch
+     * Tự động chuyển các sản phẩm 'sap_thu_hoach' thành 'con_hang' (hoặc 'het_hang' nếu kho <= 0)
+     * khi đã đến hoặc qua ngày thu hoạch
      */
     public function tuDongCapNhatThuHoach() {
         if ($this->db) {
-            $cauLenh = "UPDATE san_pham SET tinh_trang = 'con_hang' 
-                        WHERE tinh_trang = 'sap_thu_hoach' 
-                        AND ngay_thu_hoach IS NOT NULL 
+            $cauLenh = "UPDATE san_pham
+                        SET tinh_trang = CASE WHEN san_luong > 0 THEN 'con_hang' ELSE 'het_hang' END,
+                            ngay_thu_hoach = NULL
+                        WHERE tinh_trang = 'sap_thu_hoach'
+                        AND ngay_thu_hoach IS NOT NULL
                         AND ngay_thu_hoach <= CURDATE()";
             mysqli_query($this->db, $cauLenh);
         }
@@ -29,7 +32,7 @@ class SanPham {
      * Lấy danh sách sản phẩm hiển thị trên Sàn Nông Sản (Kèm bộ lọc đa năng & Phân trang)
      */
     public function layDanhSachSan($tuKhoa = '', $maDanhMuc = 0, $tinh = '', $chungNhan = '', $maNongHo = 0, $limit = 0, $offset = 0, $tinhTrang = '', $sapXep = '') {
-        $cauLenh = "SELECT sp.*, dm.ten_danh_muc, nd.ho_ten AS ten_nong_ho, nd.sdt, nd.tinh AS tinh_nong_ho, nd.dia_chi,
+        $cauLenh = "SELECT sp.*, dm.ten_danh_muc, nd.ho_ten AS ten_nong_ho, nd.sdt, nd.tinh AS tinh_nong_ho, nd.phuong_xa AS phuong_xa_nong_ho, nd.dia_chi,
                     (SELECT COUNT(*) FROM don_hang dh WHERE dh.ma_san_pham = sp.ma_san_pham AND dh.trang_thai = 'hoan_thanh') AS don_thanh_cong
                     FROM san_pham sp
                     JOIN danh_muc dm ON sp.ma_danh_muc = dm.ma_danh_muc
@@ -71,18 +74,31 @@ class SanPham {
         }
 
         if (!empty($tinhTrang)) {
-            $cauLenh .= " AND sp.tinh_trang = ?";
-            $params[] = $tinhTrang;
-            $types .= "s";
+            if ($tinhTrang === 'con_hang') {
+                $cauLenh .= " AND sp.tinh_trang = 'con_hang' AND sp.san_luong > 0";
+            } elseif ($tinhTrang === 'het_hang') {
+                $cauLenh .= " AND (sp.tinh_trang = 'het_hang' OR sp.san_luong <= 0)";
+            } else {
+                $cauLenh .= " AND sp.tinh_trang = ?";
+                $params[] = $tinhTrang;
+                $types .= "s";
+            }
         }
 
-        // Tùy chọn sắp xếp giá hoặc mặc định mới nhất
+        // Tùy chọn sắp xếp giá (chuẩn hóa đơn vị quy đổi tương đương) hoặc mặc định mới nhất
+        $bieuThucGiaQuyDoi = "(CASE
+            WHEN LOWER(TRIM(sp.don_vi_gia)) IN ('tấn', 'tan') THEN sp.gia / 1000
+            WHEN LOWER(TRIM(sp.don_vi_gia)) IN ('nửa ký', 'nua ky', 'nửa_ký', 'nua_ky') THEN sp.gia * 2
+            WHEN LOWER(TRIM(sp.don_vi_gia)) IN ('chục', 'chuc') THEN sp.gia / 12
+            ELSE sp.gia
+        END)";
+
         if ($sapXep === 'gia_tang') {
             // Giá thấp đến cao (ưu tiên mặt hàng có giá niêm yết trước, Báo giá xuống cuối)
-            $cauLenh .= " ORDER BY CASE WHEN sp.gia IS NULL OR sp.gia <= 0 THEN 1 ELSE 0 END ASC, sp.gia ASC, sp.ma_san_pham DESC";
+            $cauLenh .= " ORDER BY CASE WHEN sp.gia IS NULL OR sp.gia <= 0 THEN 1 ELSE 0 END ASC, {$bieuThucGiaQuyDoi} ASC, sp.gia ASC, sp.ma_san_pham DESC";
         } elseif ($sapXep === 'gia_giam') {
             // Giá cao đến thấp (ưu tiên mặt hàng có giá niêm yết trước, Báo giá xuống cuối)
-            $cauLenh .= " ORDER BY CASE WHEN sp.gia IS NULL OR sp.gia <= 0 THEN 1 ELSE 0 END ASC, sp.gia DESC, sp.ma_san_pham DESC";
+            $cauLenh .= " ORDER BY CASE WHEN sp.gia IS NULL OR sp.gia <= 0 THEN 1 ELSE 0 END ASC, {$bieuThucGiaQuyDoi} DESC, sp.gia DESC, sp.ma_san_pham DESC";
         } else {
             // Mặc định: Nông sản mới nhất lên đầu
             $cauLenh .= " ORDER BY sp.ma_san_pham DESC";
@@ -154,9 +170,15 @@ class SanPham {
         }
 
         if (!empty($tinhTrang)) {
-            $cauLenh .= " AND sp.tinh_trang = ?";
-            $params[] = $tinhTrang;
-            $types .= "s";
+            if ($tinhTrang === 'con_hang') {
+                $cauLenh .= " AND sp.tinh_trang = 'con_hang' AND sp.san_luong > 0";
+            } elseif ($tinhTrang === 'het_hang') {
+                $cauLenh .= " AND (sp.tinh_trang = 'het_hang' OR sp.san_luong <= 0)";
+            } else {
+                $cauLenh .= " AND sp.tinh_trang = ?";
+                $params[] = $tinhTrang;
+                $types .= "s";
+            }
         }
 
         $stmt = mysqli_prepare($this->db, $cauLenh);
@@ -173,7 +195,7 @@ class SanPham {
      * Lấy chi tiết 1 sản phẩm kèm thông tin nông hộ
      */
     public function chiTiet($maSanPham) {
-        $cauLenh = "SELECT sp.*, dm.ten_danh_muc, nd.ho_ten AS ten_nong_ho, nd.sdt, nd.tinh AS tinh_nong_ho, nd.dia_chi,
+        $cauLenh = "SELECT sp.*, dm.ten_danh_muc, nd.ho_ten AS ten_nong_ho, nd.sdt, nd.tinh AS tinh_nong_ho, nd.phuong_xa AS phuong_xa_nong_ho, nd.dia_chi,
                     (SELECT COUNT(*) FROM don_hang dh WHERE dh.ma_san_pham = sp.ma_san_pham AND dh.trang_thai = 'hoan_thanh') AS don_thanh_cong
                     FROM san_pham sp
                     JOIN danh_muc dm ON sp.ma_danh_muc = dm.ma_danh_muc
@@ -194,7 +216,7 @@ class SanPham {
                     FROM san_pham sp
                     JOIN danh_muc dm ON sp.ma_danh_muc = dm.ma_danh_muc
                     WHERE sp.ma_nong_ho = ?
-                    ORDER BY sp.ma_san_pham DESC";
+                    ORDER BY sp.an ASC, sp.ma_san_pham DESC";
         $stmt = mysqli_prepare($this->db, $cauLenh);
         mysqli_stmt_bind_param($stmt, "i", $maNongHo);
         mysqli_stmt_execute($stmt);
@@ -255,11 +277,21 @@ class SanPham {
 
     /**
      * Trừ sản lượng kho (Chỉ thực hiện khi đơn hàng chuyển sang 'da_xac_nhan')
+     * - Chỉ trừ khi tồn kho hiện tại san_luong >= soLuongTru (Chống Overselling / Bán vượt kho)
+     * - Tự động chuyển tinh_trang sang 'het_hang' khi sản lượng kho về <= 0
+     * - Trả về true nếu trừ kho thành công, false nếu không đủ hàng
      */
     public function truKho($maSanPham, $soLuongTru) {
-        $cauLenh = "UPDATE san_pham SET san_luong = GREATEST(0, san_luong - ?) WHERE ma_san_pham = ?";
+        $soLuongTru = (float)$soLuongTru;
+        if ($soLuongTru <= 0) return true;
+
+        $cauLenh = "UPDATE san_pham 
+                    SET san_luong = GREATEST(0, san_luong - ?),
+                        tinh_trang = CASE WHEN (san_luong - ?) <= 0.00001 THEN 'het_hang' ELSE tinh_trang END 
+                    WHERE ma_san_pham = ? AND san_luong >= ?";
         $stmt = mysqli_prepare($this->db, $cauLenh);
-        mysqli_stmt_bind_param($stmt, "di", $soLuongTru, $maSanPham);
-        return mysqli_stmt_execute($stmt);
+        mysqli_stmt_bind_param($stmt, "ddid", $soLuongTru, $soLuongTru, $maSanPham, $soLuongTru);
+        $thucThi = mysqli_stmt_execute($stmt);
+        return $thucThi && (mysqli_stmt_affected_rows($stmt) > 0);
     }
 }

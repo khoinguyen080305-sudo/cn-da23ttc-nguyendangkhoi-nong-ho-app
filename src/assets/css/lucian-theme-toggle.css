@@ -11,6 +11,112 @@
 }
 
 /* ==============================================================================
+   LUCIAN UX/UI #219: NÚT ĐỔI GIAO DIỆN SÁNG / TỐI TRÊN HEADER (CIRCULAR THEME TOGGLE)
+   Thiết kế 36px tinh gọn, xoay 360 độ, không che bất kỳ hình ảnh nào
+   ============================================================================== */
+.nh-theme-btn-u219 {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 50%;
+  border: 1.5px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  margin: 0;
+  transition: all 0.25s cubic-bezier(0.34, 1.45, 0.64, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  user-select: none;
+  outline: none;
+}
+
+@media (max-width: 575.98px) {
+  .nh-theme-btn-u219 {
+    width: 31px;
+    height: 31px;
+    min-width: 31px;
+  }
+  .nh-theme-btn-u219 .u219-icon-wrap,
+  .nh-theme-btn-u219 .u219-sun,
+  .nh-theme-btn-u219 .u219-moon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.nh-theme-btn-u219:hover {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+  transform: scale(1.06);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+}
+
+.nh-theme-btn-u219:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+
+.nh-theme-btn-u219 .u219-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.nh-theme-btn-u219 .u219-sun {
+  width: 19px;
+  height: 19px;
+  color: #f59e0b;
+  display: block;
+}
+
+.nh-theme-btn-u219 .u219-moon {
+  width: 18px;
+  height: 18px;
+  color: #38bdf8;
+  display: none;
+}
+
+/* KHI Ở CHẾ ĐỘ DARK MODE */
+html[data-theme="dark"] .nh-theme-btn-u219 {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="dark"] .nh-theme-btn-u219:hover {
+  background-color: #334155;
+  border-color: #475569;
+  color: #38bdf8;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="dark"] .nh-theme-btn-u219:focus-visible {
+  outline: 2px solid #10b981;
+}
+
+html[data-theme="dark"] .nh-theme-btn-u219 .u219-icon-wrap {
+  transform: rotate(360deg);
+}
+
+html[data-theme="dark"] .nh-theme-btn-u219 .u219-sun {
+  display: none;
+}
+
+html[data-theme="dark"] .nh-theme-btn-u219 .u219-moon {
+  display: block;
+}
+
+/* ==============================================================================
    1. NÚT BẬT TẮT SÁNG / TỐI LUCIAN UX/UI #021 (KÍCH CỠ GỌN GÀNG 62x28px)
    ============================================================================== */
 /* 1. KHUNG CHỨA NÚT BẬT TẮT SÁNG / TỐI (KÍCH CỠ NHỎ GỌN TINH TẾ 48x22px - KHÔNG CHE ẢNH) */
@@ -235,8 +341,9 @@ html[data-theme="dark"] [style*="color:#064e3b"],
 html[data-theme="dark"] [style*="color: #047857"],
 html[data-theme="dark"] [style*="color:#047857"],
 html[data-theme="dark"] [style*="color: #065f46"],
-html[data-theme="dark"] [style*="color:#065f46"] {
-  color: #34d399 !important;
+html[data-theme="dark"] [style*="color:#065f46"],
+html[data-theme="dark"] .nh-page-title {
+  color: var(--nh-forest) !important;
 }
 
 html[data-theme="dark"] [style*="color: #0c4a6e"],
@@ -477,7 +584,7 @@ html[data-theme="dark"] .nh-btn-hero-secondary:hover {
 @media (max-width: 767.98px) {
   html[data-theme="dark"] .nh-hero-card {
     padding: 20px 18px 18px !important;
-    border-radius: 20px !important;
+    border-radius: 15px !important;
     background-position: 85% center !important;
   }
   html[data-theme="dark"] .nh-hero-card::after {
@@ -494,7 +601,7 @@ html[data-theme="dark"] .nh-btn-hero-secondary:hover {
 @media (max-width: 480px) {
   html[data-theme="dark"] .nh-hero-card {
     padding: 16px 14px 15px !important;
-    border-radius: 18px !important;
+    border-radius: 15px !important;
   }
 }
 
@@ -522,7 +629,9 @@ html[data-theme="dark"] .nh-search-input {
 }
 
 html[data-theme="dark"] .nh-search-input::placeholder {
-  color: #64748b !important;
+  color: rgba(148, 163, 184, 0.48) !important;
+  font-weight: 400 !important;
+  opacity: 1 !important;
 }
 
 html[data-theme="dark"] .nh-btn-search-submit {
@@ -697,11 +806,11 @@ html[data-theme="dark"] .nh-product-title-link:hover {
 }
 
 html[data-theme="dark"] .nh-card-farm {
-  color: #94a3b8 !important;
+  color: #6ee7b7 !important;
 }
 
 html[data-theme="dark"] .nh-card-farm span {
-  color: #cbd5e1 !important;
+  color: #6ee7b7 !important;
 }
 
 html[data-theme="dark"] .nh-card-location b span {
@@ -762,9 +871,9 @@ html[data-theme="dark"] .nh-detail-img-box {
 }
 
 html[data-theme="dark"] .nh-detail-price-box {
-  background: linear-gradient(135deg, rgba(6, 78, 59, 0.35) 0%, #162032 100%) !important;
-  border-color: rgba(52, 211, 153, 0.35) !important;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
+  background: rgba(16, 185, 129, 0.06) !important;
+  border-color: rgba(16, 185, 129, 0.25) !important;
+  box-shadow: none !important;
 }
 
 html[data-theme="dark"] .nh-detail-price-val {
@@ -775,35 +884,35 @@ html[data-theme="dark"] .nh-detail-stock-val {
   color: #f8fafc !important;
 }
 
-html[data-theme="dark"] .border-end-sm {
-  border-color: rgba(52, 211, 153, 0.25) !important;
+html[data-theme="dark"] .nh-detail-stock-col {
+  border-color: rgba(16, 185, 129, 0.2) !important;
 }
 
 /* Khung Stepper số lượng mua */
 html[data-theme="dark"] .nh-qty-control {
-  background: #1e293b !important;
+  background: #0f172a !important;
   border-color: #334155 !important;
 }
 
 html[data-theme="dark"] .nh-qty-btn {
-  background: #1e293b !important;
+  background: #162032 !important;
   color: #cbd5e1 !important;
 }
 
 html[data-theme="dark"] .nh-qty-btn:hover {
-  background: #059669 !important;
-  color: #ffffff !important;
+  background: #273549 !important;
+  color: #34d399 !important;
 }
 
 html[data-theme="dark"] .nh-qty-input {
-  background: #0f172a !important;
+  background: transparent !important;
   color: #f8fafc !important;
-  border-color: #334155 !important;
+  border: none !important;
 }
 
 /* Khung nhập giá đề xuất thương lượng */
 html[data-theme="dark"] .nh-price-input-group {
-  background: #1e293b !important;
+  background: #0f172a !important;
   border-color: #334155 !important;
 }
 
@@ -813,9 +922,9 @@ html[data-theme="dark"] .nh-price-field {
 }
 
 html[data-theme="dark"] .nh-price-addon {
-  background: #273549 !important;
-  color: #cbd5e1 !important;
-  border-color: #334155 !important;
+  background: transparent !important;
+  color: #94a3b8 !important;
+  border: none !important;
 }
 
 /* Thẻ thông tin Nhà vườn / Nông hộ */
@@ -916,7 +1025,7 @@ html[data-theme="dark"] .currency-preview-badge {
 }
 
 /* ==============================================================================
-   10. QUẢN LÝ ĐƠN HÀNG & TABS PHÂN ĐOẠN (don_hang/danh_sach.php)
+   10. QUẢN LÝ ĐƠN HÀNG & BỘ LỌC THÔNG MINH (don_hang/danh_sach.php)
    ============================================================================== */
 html[data-theme="dark"] .nh-order-tabs-box {
   background: #162032 !important;
@@ -938,6 +1047,21 @@ html[data-theme="dark"] .nh-order-tab-item.active {
 
 html[data-theme="dark"] .nh-order-tab-item.active .badge {
   background: rgba(255, 255, 255, 0.25) !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] #panelBoLocNangCao {
+  border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .nh-filter-chip {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .nh-filter-chip:hover {
+  background: #334155 !important;
   color: #ffffff !important;
 }
 
@@ -997,8 +1121,12 @@ html[data-theme="dark"] .form-select:focus {
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25) !important;
 }
 
-html[data-theme="dark"] .form-control::placeholder {
-  color: #64748b !important;
+html[data-theme="dark"] .form-control::placeholder,
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: rgba(148, 163, 184, 0.48) !important;
+  font-weight: 400 !important;
+  opacity: 1 !important;
 }
 
 html[data-theme="dark"] .form-select option {
@@ -1080,10 +1208,24 @@ html[data-theme="dark"] .badge.bg-success-subtle {
   border: 1px solid rgba(52, 211, 153, 0.35) !important;
 }
 
-html[data-theme="dark"] .badge.bg-warning-subtle {
-  background-color: rgba(217, 119, 6, 0.22) !important;
+/* ĐỒNG BỘ BADGE BÁO GIÁ & CẢNH BÁO TRONG DARK MODE (SẮC NÉT, ĐỘ TƯƠNG PHẢN CAO, CHỐNG MỜ CHỮ) */
+html[data-theme="dark"] .badge.bg-warning,
+html[data-theme="dark"] .badge.bg-warning-subtle,
+html[data-theme="dark"] .badge.bg-warning.bg-opacity-25,
+html[data-theme="dark"] .badge[class*="border-warning"],
+html[data-theme="dark"] .nh-card-quote {
+  background-color: rgba(245, 158, 11, 0.22) !important;
   color: #fbbf24 !important;
-  border: 1px solid rgba(251, 191, 36, 0.35) !important;
+  border: 1px solid rgba(251, 191, 36, 0.45) !important;
+}
+
+html[data-theme="dark"] .badge.bg-warning.text-dark,
+html[data-theme="dark"] .badge.bg-warning-subtle.text-dark,
+html[data-theme="dark"] .badge.bg-warning.bg-opacity-25.text-dark,
+html[data-theme="dark"] .badge[class*="border-warning"].text-dark,
+html[data-theme="dark"] .nh-card-quote.text-dark,
+html[data-theme="dark"] .nh-card-quote {
+  color: #fbbf24 !important;
 }
 
 html[data-theme="dark"] .badge.bg-primary-subtle {
@@ -1178,6 +1320,101 @@ html[data-theme="dark"] .btn-clean-outline {
 html[data-theme="dark"] .btn-clean-outline:hover {
   background-color: rgba(5, 150, 105, 0.22) !important;
   color: #6ee7b7 !important;
+}
+
+/* ==============================================================================
+   QUẢN LÝ NÔNG SẢN NÔNG HỘ TRONG DARK MODE (san_pham.php)
+   Loại bỏ vệt trắng chân thẻ, đồng bộ nền tối và nút bấm sắc nét
+   ============================================================================== */
+html[data-theme="dark"] .nh-sp-card {
+  background-color: #0f172a !important;
+  border: 1px solid #1e293b !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4) !important;
+}
+
+html[data-theme="dark"] .nh-sp-card:hover {
+  border-color: #059669 !important;
+  box-shadow: 0 10px 24px rgba(5, 150, 105, 0.25) !important;
+}
+
+html[data-theme="dark"] .nh-sp-card-hidden {
+  background-color: #090d16 !important;
+  border-color: #1e293b !important;
+  opacity: 0.85;
+}
+
+html[data-theme="dark"] .nh-sp-card-img-wrap {
+  background-color: #162032 !important;
+}
+
+html[data-theme="dark"] .nh-sp-card-title,
+html[data-theme="dark"] .nh-sp-card-title a {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .nh-sp-stats-box {
+  background-color: #162032 !important;
+  border: 1px solid #1e293b !important;
+}
+
+html[data-theme="dark"] .nh-sp-stats-box .border-end {
+  border-right-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .nh-stat-num {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .nh-stat-num.text-success {
+  color: #34d399 !important;
+}
+
+html[data-theme="dark"] .nh-stat-unit,
+html[data-theme="dark"] .nh-sp-stat-label {
+  color: #94a3b8 !important;
+}
+
+/* KHẮC PHỤC TRIỆT ĐỂ THANH TRẮNG CHÂN THẺ NÔNG SẢN TRONG DARK MODE */
+html[data-theme="dark"] .nh-sp-card-actions {
+  background: transparent !important;
+  border-top-color: #1e293b !important;
+}
+
+/* Đồng bộ nút bấm trong chân thẻ nông sản */
+html[data-theme="dark"] .nh-sp-card-actions .btn-outline-secondary {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .nh-sp-card-actions .btn-outline-secondary:hover {
+  background-color: #334155 !important;
+  border-color: #475569 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] .nh-sp-card-actions .btn-outline-success {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  border-color: #059669 !important;
+  color: #34d399 !important;
+}
+
+html[data-theme="dark"] .nh-sp-card-actions .btn-outline-success:hover {
+  background-color: #059669 !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] .nh-sp-card-actions .btn-light {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .nh-sp-card-actions .btn-light:hover {
+  background-color: #334155 !important;
+  border-color: #475569 !important;
+  color: #ffffff !important;
 }
 
 /* ==============================================================================

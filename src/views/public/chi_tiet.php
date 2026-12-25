@@ -1,6 +1,6 @@
 <?php
 // views/public/chi_tiet.php
-// Khởi tạo giá trị mặc định để IDE không báo lỗi đỏ biến chưa định nghĩa
+// Khởi tạo giá trị mặc định 
 $sanPham = $sanPham ?? [];
 if (empty($sanPham)) {
     chuyen_huong('index.php');
@@ -12,36 +12,37 @@ $anhHienThi = duong_dan_anh_sp($sanPham['anh'] ?? '');
 $dsAnhChiTiet = lay_danh_sach_anh_sp($sanPham);
 $dsAnhUrls = array_map('duong_dan_anh_sp', $dsAnhChiTiet);
 $coNhieuAnh = count($dsAnhUrls) > 1;
-$maxMua = quy_doi_don_vi($sanPham['san_luong'], $sanPham['don_vi_san_luong'], $sanPham['don_vi_gia']);
+$coTheQuyDoiDonVi = true;
+$maxMua = quy_doi_don_vi($sanPham['san_luong'], $sanPham['don_vi_san_luong'], $sanPham['don_vi_gia'], $coTheQuyDoiDonVi);
+$minMua = $coTheQuyDoiDonVi ? so_luong_dat_toi_thieu($sanPham['don_vi_san_luong'], $sanPham['don_vi_gia']) : 0.1;
+$soLuongMacDinh = ($minMua > 1 && $maxMua >= $minMua) ? $minMua : 1;
 $khacDonVi = (mb_strtolower(trim($sanPham['don_vi_san_luong']), 'UTF-8') !== mb_strtolower(trim($sanPham['don_vi_gia']), 'UTF-8'));
 $giaGoc = ($sanPham['gia'] !== null && $sanPham['gia'] > 0) ? (float) $sanPham['gia'] : 0;
+$ttChiTiet = dinh_dang_tinh_trang_sp($sanPham['tinh_trang'] ?? 'con_hang', $sanPham['ngay_thu_hoach'] ?? null, $sanPham['san_luong']);
+$hetHang = ((float) $sanPham['san_luong'] <= 0 || ($ttChiTiet['tinh_trang_hien_tai'] ?? '') === 'het_hang');
+$laSapThuHoach = (!$hetHang && ($ttChiTiet['tinh_trang_hien_tai'] ?? '') === 'sap_thu_hoach');
+$laChuSoHuu = (co_vai_tro('nong_ho') && $sanPham['ma_nong_ho'] == ($nguoiDung['ma_nguoi_dung'] ?? 0));
 
-// Xử lý chuẩn hóa địa chỉ nông hộ tránh lặp từ (ví dụ: "Vĩnh Long, xã Bình Phú, Vĩnh Long")
-$tinhNongHo = trim($sanPham['tinh_nong_ho'] ?? '');
-$diaChi = trim($sanPham['dia_chi'] ?? '');
-$diaChiHienThi = '';
-if (!empty($diaChi) && !empty($tinhNongHo)) {
-    if (mb_stripos($diaChi, $tinhNongHo, 0, 'UTF-8') !== false) {
-        $diaChiHienThi = $diaChi;
-    } else {
-        $diaChiHienThi = $diaChi . ', ' . $tinhNongHo;
-    }
-} else {
-    $diaChiHienThi = !empty($diaChi) ? $diaChi : $tinhNongHo;
-}
+// Xử lý chuẩn hóa địa chỉ nông hộ tránh lặp từ (ví dụ: "Vĩnh Long, Xã Bình Phú, Vĩnh Long")
+$diaChiHienThi = dinh_dang_dia_chi_day_du(
+    $sanPham['dia_chi'] ?? '',
+    $sanPham['phuong_xa_nong_ho'] ?? '',
+    $sanPham['tinh_nong_ho'] ?? ''
+);
 ?>
 
 <div class="container py-3 py-lg-4" style="max-width: 1040px;">
     <!-- THANH ĐIỀU HƯỚNG QUAY LẠI & BREADCRUMB -->
     <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
         <a href="javascript:history.back()"
-            class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 fw-bold shadow-sm text-secondary text-decoration-none">
-            <i class="bi bi-arrow-left me-1"></i>Quay lại
+            class="btn btn-sm btn-light border px-3 py-1.5 fw-bold shadow-sm text-dark text-decoration-none d-inline-flex align-items-center"
+            style="border-radius: 15px !important; font-size: 0.85rem;">
+            <i class="bi bi-chevron-left me-1 text-success fw-bold"></i>Quay lại
         </a>
     </div>
 
     <!-- THẺ CHÍNH CHI TIẾT SẢN PHẨM: ĐƠN GIẢN, TRỰC QUAN, DỄ HIỂU -->
-    <div class="nh-detail-card-unified p-3 p-md-4">
+    <div class="nh-detail-card-unified p-3 p-md-4" style="border-radius: 15px;">
         <div class="row g-4 align-items-start">
 
             <!-- CỘT TRÁI (5 CỘT): ẢNH NÔNG SẢN & CAM KẾT CHẤT LƯỢNG -->
@@ -49,39 +50,34 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
                 <!-- KHUNG ẢNH NÔNG SẢN TOÀN DIỆN (HIỂN THỊ TRỌN VẸN 100% ẢNH, KHÔNG BỊ CẮT XÉN) -->
                 <div class="nh-detail-img-box" id="nhDetailImgBox">
                     <!-- NỀN MỜ NGHỆ THUẬT LẤY TỪ CHÍNH ẢNH (TỰ ĐỘNG THÍCH ỨNG CẢ ẢNH DỌC LẪN ẢNH NGANG) -->
-                    <div class="nh-detail-img-backdrop" id="imgDetailBackdrop" style="background-image: url('<?= $anhHienThi ?>');"></div>
+                    <div class="nh-detail-img-backdrop" id="imgDetailBackdrop"
+                        style="background-image: url('<?= $anhHienThi ?>');"></div>
 
                     <!-- ẢNH CHÍNH HIỂN THỊ TOÀN DIỆN TRỌN VẸN NÔNG SẢN -->
-                    <img src="<?= $anhHienThi ?>" alt="<?= htmlspecialchars($sanPham['ten']) ?>"
-                        id="imgDetailMain"
+                    <img src="<?= $anhHienThi ?>" alt="<?= htmlspecialchars($sanPham['ten']) ?>" id="imgDetailMain"
                         class="nh-detail-img-main" onerror="this.src='assets/images/nong_san_mac_dinh.svg'"
                         onclick="moXemAnhHienTai()">
 
                     <?php if ($coNhieuAnh): ?>
-                        <!-- NÚT CHUYỂN ẢNH HAI BÊN (LUCIAN UX/UI FROSTED GLASS BUTTONS) -->
-                        <button type="button" class="nh-gallery-nav-btn nh-gallery-prev"
-                            onclick="chuyenAnhLienKe(-1)"
-                            aria-label="Xem ảnh trước"
-                            title="Ảnh trước (Phím mũi tên trái)">
+                        <!-- Nút mũi tên chuyển qua lại giữa các ảnh nông sản -->
+                        <button type="button" class="nh-gallery-nav-btn nh-gallery-prev" onclick="chuyenAnhLienKe(-1)"
+                            aria-label="Xem ảnh trước" title="Ảnh trước (Phím mũi tên trái)">
                             <i class="bi bi-chevron-left"></i>
                         </button>
 
-                        <button type="button" class="nh-gallery-nav-btn nh-gallery-next"
-                            onclick="chuyenAnhLienKe(1)"
-                            aria-label="Xem ảnh tiếp theo"
-                            title="Ảnh tiếp theo (Phím mũi tên phải)">
+                        <button type="button" class="nh-gallery-nav-btn nh-gallery-next" onclick="chuyenAnhLienKe(1)"
+                            aria-label="Xem ảnh tiếp theo" title="Ảnh tiếp theo (Phím mũi tên phải)">
                             <i class="bi bi-chevron-right"></i>
                         </button>
 
-                        <!-- CHỈ SỐ ĐẾM ẢNH DẠNG VIÊN THUỐC KÍNH (LUCIAN UX/UI BADGE) -->
+                        <!-- Khung đếm số thứ tự ảnh hiện tại (ví dụ: 1 / 5) -->
                         <div class="nh-gallery-counter-pill" id="galleryCounterPill" title="Ảnh hiện tại / Tổng số ảnh">
                             <span id="galleryCurrentIdx">1</span> / <span><?= count($dsAnhUrls) ?></span>
                         </div>
                     <?php endif; ?>
 
                     <!-- NÚT XEM TOÀN MÀN HÌNH / PHÓNG TO GÓC DƯỚI PHẢI -->
-                    <button type="button" class="nh-btn-zoom-img"
-                        onclick="moXemAnhHienTai()"
+                    <button type="button" class="nh-btn-zoom-img" onclick="moXemAnhHienTai()"
                         title="Nhấp để xem ảnh toàn diện">
                         <i class="bi bi-arrows-fullscreen"></i>
                     </button>
@@ -93,89 +89,78 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
                             <?php foreach ($dsCnChiTiet as $cn): ?>
                                 <span class="nh-badge-glass-cert <?= $cn['badge_class'] ?>"
                                     title="Chứng nhận <?= htmlspecialchars($cn['ten']) ?>">
-                                    <i class="bi <?= $cn['icon'] ?>"></i> <?= htmlspecialchars($cn['ten']) ?>
+                                    <?= htmlspecialchars($cn['ten']) ?>
                                 </span>
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
 
                     <!-- TRẠNG THÁI GÓC TRÊN PHẢI -->
-                    <?php
-                    $ttChiTiet = dinh_dang_tinh_trang_sp($sanPham['tinh_trang'] ?? 'con_hang', $sanPham['ngay_thu_hoach'] ?? null);
-                    ?>
                     <span class="nh-detail-status-badge <?= htmlspecialchars($ttChiTiet['tinh_trang_hien_tai']) ?>">
-                        <i
-                            class="bi <?= $ttChiTiet['icon'] ?> me-1"></i><?= htmlspecialchars($ttChiTiet['nhan_kem_ngay']) ?>
+                        <?= htmlspecialchars($ttChiTiet['nhan_kem_ngay']) ?>
                     </span>
                 </div>
 
                 <!-- DẢI ẢNH THU NHỎ (THUMBNAILS GALLERY CHO TỐI ĐA 5 ẢNH) -->
                 <?php if ($coNhieuAnh): ?>
-                <div class="nh-detail-thumbs-wrap mt-2.5 d-flex align-items-center gap-2 overflow-x-auto py-1" id="nhDetailThumbsWrap">
-                    <?php foreach ($dsAnhUrls as $idx => $duongDanThumb): ?>
-                        <button type="button" 
-                            class="nh-detail-thumb-item <?= $idx === 0 ? 'active' : '' ?>"
-                            onclick="chuyenAnhTheoChiSo(<?= $idx ?>)"
-                            data-index="<?= $idx ?>"
-                            title="Xem ảnh <?= $idx + 1 ?>">
-                            <img src="<?= $duongDanThumb ?>" alt="Ảnh <?= $idx + 1 ?>" onerror="this.src='assets/images/nong_san_mac_dinh.svg'">
-                        </button>
-                    <?php endforeach; ?>
-                </div>
+                    <div class="nh-detail-thumbs-wrap mt-2.5 d-flex align-items-center gap-2 overflow-x-auto py-1"
+                        id="nhDetailThumbsWrap">
+                        <?php foreach ($dsAnhUrls as $idx => $duongDanThumb): ?>
+                            <button type="button" class="nh-detail-thumb-item <?= $idx === 0 ? 'active' : '' ?>"
+                                onclick="chuyenAnhTheoChiSo(<?= $idx ?>)" data-index="<?= $idx ?>"
+                                title="Xem ảnh <?= $idx + 1 ?>">
+                                <img src="<?= $duongDanThumb ?>" alt="Ảnh <?= $idx + 1 ?>"
+                                    onerror="this.src='assets/images/nong_san_mac_dinh.svg'">
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
                 <?php endif; ?>
             </div>
 
             <!-- CỘT PHẢI (7 CỘT): TIÊU ĐỀ, BẢNG GIÁ, ĐẶT MUA & THÔNG TIN NHÀ VƯỜN -->
             <div class="col-lg-7 col-md-7 ps-lg-2">
-                <!-- DANH MỤC & ĐỊA ĐIỂM XUẤT XỨ -->
+                <!-- DANH MỤC NÔNG SẢN -->
                 <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
                     <span
                         class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 rounded-pill fw-bold"
-                        style="font-size: 0.8rem;">
+                        style="font-size: 0.85rem;">
                         <?= htmlspecialchars($sanPham['ten_danh_muc']) ?>
-                    </span>
-                    <span class="badge bg-light text-secondary border px-2.5 py-1 rounded-pill fw-semibold"
-                        style="font-size: 0.8rem;">
-                        <i
-                            class="bi bi-geo-alt-fill text-danger me-1"></i><?= htmlspecialchars($sanPham['tinh_nong_ho']) ?>
                     </span>
                 </div>
 
                 <!-- TÊN NÔNG SẢN TO RÕ -->
-                <h1 class="fw-bold mb-3" style="font-size: 1.85rem; color: #064e3b; line-height: 1.25;">
+                <h1 class="nh-page-title mb-3" style="font-size: 1.85rem; line-height: 1.25;">
                     <?= htmlspecialchars($sanPham['ten']) ?>
                 </h1>
 
                 <!-- BẢNG GIÁ & KHO SẠCH SẼ, NỔI BẬT ĐIỂM CHÍNH -->
-                <div class="nh-detail-price-box mb-3">
-                    <div class="row g-2 align-items-center">
-                        <!-- GIÁ BÁN NIÊM YẾT -->
-                        <div class="col-6 border-end-sm">
-                            <span class="text-uppercase small fw-bold d-block mb-1"
-                                style="font-size: 0.72rem; letter-spacing: 0.5px; color: #047857;">
-                                Giá niêm yết tại vườn
+                <div class="nh-detail-price-box <?= $laSapThuHoach ? 'is-preorder' : '' ?> mb-3">
+                    <div class="row g-0 align-items-center">
+                        <!-- GIÁ BÁN TẠI VƯỜN -->
+                        <div class="col-6 pe-3">
+                            <span class="small fw-semibold text-muted d-block mb-1" style="font-size: 0.82rem;">
+                                <?= $laSapThuHoach ? 'Giá dự kiến tại vườn' : 'Giá tại vườn' ?>
                             </span>
                             <?php if ($sanPham['gia'] !== null && $sanPham['gia'] > 0): ?>
                                 <div class="d-flex align-items-baseline gap-1 flex-wrap">
                                     <span class="nh-detail-price-val">
                                         <?= dinh_dang_tien($sanPham['gia']) ?>
                                     </span>
-                                    <span class="text-secondary fw-bold small">/
+                                    <span class="text-muted fw-semibold small">/
                                         <?= htmlspecialchars($sanPham['don_vi_gia']) ?></span>
                                 </div>
                             <?php else: ?>
                                 <span
-                                    class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1.5 small fw-bold rounded-pill">
+                                    class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 small fw-bold rounded-pill">
                                     Liên hệ báo giá
                                 </span>
                             <?php endif; ?>
                         </div>
 
-                        <!-- SẢN LƯỢNG KHO (TỰ ĐỘNG THÍCH ỨNG: < 1 TẤN HIỆN KG) -->
-                        <div class="col-6 ps-2 ps-sm-3">
-                            <span class="text-uppercase small fw-bold text-muted d-block mb-1"
-                                style="font-size: 0.72rem; letter-spacing: 0.5px;">
-                                Sản lượng kho
+                        <!-- SỐ LƯỢNG HIỆN CÓ (TỰ ĐỘNG THÍCH ỨNG: < 1 TẤN HIỆN KG) -->
+                        <div class="col-6 ps-3 ps-sm-4 nh-detail-stock-col">
+                            <span class="small fw-semibold text-muted d-block mb-1" style="font-size: 0.82rem;">
+                                <?= $laSapThuHoach ? 'Sản lượng dự kiến' : 'Hiện có' ?>
                             </span>
                             <?php $khoTM = tach_kho_thong_minh($sanPham['san_luong'], $sanPham['don_vi_san_luong']); ?>
                             <div class="nh-detail-stock-val">
@@ -183,114 +168,164 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
                                     class="fs-6 fw-semibold text-muted"><?= htmlspecialchars($khoTM['don_vi']) ?></span>
                             </div>
                             <?php if ($khacDonVi && mb_strtolower(trim($khoTM['don_vi']), 'UTF-8') !== mb_strtolower(trim($sanPham['don_vi_gia']), 'UTF-8')): ?>
-                                <span class="text-muted small fw-normal d-block" style="font-size: 0.8rem;">(~
+                                <span class="text-muted small fw-normal d-block mt-0.5" style="font-size: 0.85rem;">(~
                                     <?= dinh_dang_so_luong($maxMua) ?>
                                     <?= htmlspecialchars($sanPham['don_vi_gia']) ?>)</span>
                             <?php endif; ?>
                         </div>
                     </div>
-
-                    <?php if (($sanPham['tinh_trang'] ?? '') === 'sap_thu_hoach' && !empty($sanPham['ngay_thu_hoach'])): ?>
-                        <div class="mt-2.5 pt-2 border-top border-success-subtle d-flex align-items-center">
-                            <span class="nh-harvest-notice">
-                                <i class="bi bi-clock-history text-warning"></i>
-                                <span>Dự kiến thu hoạch:
-                                    <strong><?= date('d/m/Y', strtotime($sanPham['ngay_thu_hoach'])) ?></strong></span>
-                            </span>
-                        </div>
-                    <?php endif; ?>
                 </div>
+
+                <?php if ($laSapThuHoach && !$laChuSoHuu && !co_vai_tro('admin')): ?>
+                    <div class="nh-harvest-preorder-box mb-3">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
+                            <span class="fw-bold d-inline-flex align-items-center gap-1.5 nh-preorder-title">
+                                <i class="bi bi-calendar-event-fill"></i>
+                                Đặt hàng trước mùa vụ
+                            </span>
+                            <?php if (!empty($ttChiTiet['ngay_dinh_dang'])): ?>
+                                <span class="nh-preorder-date-pill">
+                                    Thu hoạch: <?= htmlspecialchars($ttChiTiet['ngay_dinh_dang']) ?>
+                                    <?php if (($ttChiTiet['so_ngay_con_lai'] ?? 0) > 0): ?>
+                                        (còn <?= (int) $ttChiTiet['so_ngay_con_lai'] ?> ngày)
+                                    <?php endif; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                        <p class="small mb-0 nh-preorder-desc">
+                            Nông sản đang trong vườn, chưa cắt bán ngay. Bạn có thể đặt giữ sản lượng và thương lượng giá trước; nhà vườn sẽ chốt đơn và hẹn ngày cắt giao hàng.
+                        </p>
+                    </div>
+                <?php endif; ?>
 
                 <!-- KHU VỰC THAO TÁC THEO VAI TRÒ -->
                 <div class="mb-3">
-                    <?php if (co_vai_tro('nguoi_mua')): ?>
+                    <?php if ($hetHang && !$laChuSoHuu && !co_vai_tro('admin')): ?>
+                        <!-- THÔNG BÁO TẠM HẾT HÀNG CHO KHÁCH & NGƯỜI MUA (KHÔNG HIỆN NÚT MUA) -->
+                        <div class="alert alert-warning border-0 p-3 mb-3 d-flex align-items-start gap-2.5 shadow-sm"
+                            style="background: #fffbeb; border: 1.5px solid #fde68a !important; border-radius: 15px !important;">
+                            <div class="w-100">
+                                <h2 class="h6 fw-bold text-dark mb-1">Nông sản này hiện đã tạm hết hàng</h2>
+                                <p class="small text-muted mb-2.5" style="line-height: 1.5;">
+                                    Số lượng hiện có là <strong>0
+                                        <?= htmlspecialchars($sanPham['don_vi_san_luong']) ?></strong>.
+                                    Nhà vườn đang chuẩn bị cho vụ thu hoạch hoặc đợt cung ứng tiếp theo. Bạn có thể liên hệ
+                                    trực tiếp nhà vườn để đặt trước hoặc khám phá các nông sản khác cùng danh mục.
+                                </p>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <?php if (da_dang_nhap()): ?>
+                                        <a href="tel:<?= htmlspecialchars($sanPham['sdt']) ?>"
+                                            class="btn btn-sm btn-outline-success fw-bold"
+                                            style="border-radius: 15px !important;">
+                                            Gọi Nhà Vườn
+                                        </a>
+                                    <?php endif; ?>
+                                    <a href="index.php" class="btn btn-sm btn-success fw-bold"
+                                        style="border-radius: 15px !important;">
+                                        Khám Phá Nông Sản Khác
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    <?php elseif (co_vai_tro('nguoi_mua')): ?>
                         <!-- FORM ĐẶT MUA DÀNH CHO NGƯỜI MUA (CHUẨN THƯƠNG MẠI ĐIỆN TỬ, DỄ HIỂU NHẤT) -->
                         <form action="index.php?trang=them_gio_hang" method="POST" id="formDatHangChiTiet"
                             onsubmit="return kiemTraFormDatHang(event)">
+                            <?= the_csrf_input() ?>
                             <input type="hidden" name="ma_san_pham" value="<?= $sanPham['ma_san_pham'] ?>">
                             <input type="hidden" name="gia_de_nghi" id="inputGiaDeNghi"
                                 value="<?= $giaGoc > 0 ? $giaGoc : '' ?>">
 
-                            <!-- HÀNG 1: SỐ LƯỢNG MUA -->
-                            <div class="row g-2 align-items-center mb-2.5">
-                                <div class="col-sm-5 col-12">
-                                    <label class="form-label small fw-bold text-dark mb-0">
-                                        Số lượng mua:
-                                    </label>
-                                    <span class="text-muted d-block" style="font-size: 0.75rem;">
-                                        Tối đa: <strong class="text-dark"><?= dinh_dang_so_luong($maxMua) ?></strong>
-                                        <?= htmlspecialchars($sanPham['don_vi_gia']) ?>
-                                    </span>
-                                </div>
-                                <div class="col-sm-7 col-12">
-                                    <div class="d-flex align-items-center gap-2">
+                            <!-- KHỐI TÙY CHỌN MUA / ĐẶT HÀNG TRƯỚC GỌN GÀNG, LIỀN MẠCH -->
+                            <div class="p-3 bg-light rounded-3 border mb-3 <?= $laSapThuHoach ? 'nh-preorder-form-panel' : '' ?>" style="border-radius: 16px !important;">
+                                <!-- HÀNG 1: SỐ LƯỢNG -->
+                                <div class="d-flex align-items-center justify-content-between gap-3 pb-2.5 border-bottom">
+                                    <div>
+                                        <label class="form-label small fw-bold text-dark mb-0">
+                                            <?= $laSapThuHoach ? 'Số lượng đặt trước' : 'Số lượng mua' ?>
+                                        </label>
+                                        <span class="text-muted d-block" style="font-size: 0.85rem;">
+                                            <?php if ($coTheQuyDoiDonVi): ?>
+                                                Tối đa: <strong class="text-dark"><?= dinh_dang_so_luong($maxMua) ?></strong>
+                                                <?= htmlspecialchars($sanPham['don_vi_gia']) ?>
+                                                <?php if ($minMua > 1): ?>
+                                                    · Tối thiểu <?= dinh_dang_so_luong($minMua) ?>
+                                                <?php endif; ?>
+                                            <?php else: ?>
+                                                <span class="text-warning-emphasis fw-semibold">Đơn vị kho và đơn vị tính giá khác nhau</span>
+                                            <?php endif; ?>
+                                        </span>
+                                    </div>
+                                    <div class="text-end">
                                         <div class="nh-qty-control" id="khungSoLuongMua">
                                             <button type="button" class="nh-qty-btn" onclick="tangGiamSoLuong(-1)"
                                                 aria-label="Giảm số lượng">
                                                 <i class="bi bi-dash-lg"></i>
                                             </button>
-                                            <input type="number" step="any" min="0.1" max="<?= $maxMua ?>" name="so_luong"
-                                                id="inputSoLuongMua" class="nh-qty-input" value="1" required
+                                            <input type="number" inputmode="decimal" step="any" min="<?= $minMua ?>" max="<?= $coTheQuyDoiDonVi ? $maxMua : 99999999 ?>" name="so_luong"
+                                                id="inputSoLuongMua" class="nh-qty-input" value="<?= $soLuongMacDinh ?>" required
                                                 oninput="capNhatTongTienUocTinh()">
                                             <button type="button" class="nh-qty-btn" onclick="tangGiamSoLuong(1)"
                                                 aria-label="Tăng số lượng">
                                                 <i class="bi bi-plus-lg"></i>
                                             </button>
                                         </div>
-                                        <span
-                                            class="text-muted fw-bold small"><?= htmlspecialchars($sanPham['don_vi_gia']) ?></span>
-                                    </div>
-                                    <div id="canhBaoVuotSoLuong" class="text-danger small mt-1 d-none"
-                                        style="font-size: 0.8rem;">
-                                        <i class="bi bi-exclamation-circle me-1"></i>Kho chỉ còn tối đa
-                                        <?= dinh_dang_so_luong($maxMua) ?>         <?= htmlspecialchars($sanPham['don_vi_gia']) ?>
+                                        <div id="canhBaoVuotSoLuong" class="text-danger small mt-1 d-none"
+                                            style="font-size: 0.85rem;">
+                                            Tối thiểu <?= dinh_dang_so_luong($minMua) ?>, tối đa <?= dinh_dang_so_luong($maxMua) ?>
+                                            <?= htmlspecialchars($sanPham['don_vi_gia']) ?>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <!-- HÀNG 2: GIÁ ĐỀ XUẤT THƯƠNG LƯỢNG -->
-                            <div class="row g-2 align-items-center mb-2.5">
-                                <div class="col-sm-5 col-12">
-                                    <label class="form-label small fw-bold text-dark mb-0">
-                                        Giá muốn mua:
-                                    </label>
-                                    <span class="text-muted d-block" style="font-size: 0.75rem;">
-                                        (Có thể sửa để thương lượng)
-                                    </span>
-                                </div>
-                                <div class="col-sm-7 col-12">
-                                    <div class="nh-price-input-group" id="khungGiaDeNghi">
-                                        <input type="text" id="inputGiaHienThi" class="nh-price-field"
-                                            value="<?= $giaGoc > 0 ? number_format($giaGoc, 0, ',', '.') : '' ?>"
-                                            placeholder="<?= $giaGoc > 0 ? number_format($giaGoc, 0, ',', '.') : 'Giá đề xuất' ?>"
-                                            oninput="dinhDangNhapGia(this)">
-                                        <span class="nh-price-addon">đ /
-                                            <?= htmlspecialchars($sanPham['don_vi_gia']) ?></span>
+                                <!-- HÀNG 2: GIÁ ĐỀ XUẤT THƯƠNG LƯỢNG -->
+                                <div class="d-flex align-items-center justify-content-between gap-3 py-2.5 border-bottom">
+                                    <div>
+                                        <label for="inputGiaHienThi" class="form-label small fw-bold text-dark mb-0">
+                                            <?= $laSapThuHoach ? 'Giá đặt trước' : 'Giá muốn mua' ?>
+                                        </label>
+                                        <?php if ($giaGoc <= 0): ?>
+                                            <span class="text-muted d-block" style="font-size: 0.82rem;">Để trống nếu chờ nhà vườn báo giá</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="nh-price-input-group" id="khungGiaDeNghi">
+                                            <input type="text" id="inputGiaHienThi" class="nh-price-field"
+                                                aria-label="<?= ($laSapThuHoach ? 'Giá đặt trước' : 'Giá muốn mua') . ($giaGoc <= 0 ? ' (có thể để trống để chờ báo giá)' : '') ?>"
+                                                value="<?= $giaGoc > 0 ? number_format($giaGoc, 0, ',', '.') : '' ?>"
+                                                placeholder="<?= $giaGoc > 0 ? number_format($giaGoc, 0, ',', '.') : 'Thương lượng' ?>"
+                                                oninput="dinhDangNhapGia(this)">
+                                            <span class="nh-price-addon">đ /
+                                                <?= htmlspecialchars($sanPham['don_vi_gia']) ?></span>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <!-- HÀNG 3: TỔNG TIỀN TẠM TÍNH -->
-                            <div class="p-2.5 px-3 rounded-3 bg-light border mb-3">
-                                <div class="d-flex align-items-center justify-content-between">
-                                    <span class="fw-bold text-dark small">Tạm tính:</span>
-                                    <span class="fs-4 fw-extrabold text-success" id="nhanTongTienUocTinh">
-                                        <?= $giaGoc > 0 ? dinh_dang_tien($giaGoc) : '0 đ' ?>
+                                <!-- HÀNG 3: TỔNG TIỀN TẠM TÍNH -->
+                                <div class="d-flex align-items-center justify-content-between pt-2.5">
+                                    <span class="fw-bold text-dark small"><?= $laSapThuHoach ? 'Ước tính đơn đặt:' : 'Tạm tính:' ?></span>
+                                    <span class="fs-4 fw-extrabold <?= $laSapThuHoach ? 'nh-preorder-total-val' : 'text-success' ?>" id="nhanTongTienUocTinh">
+                                        <?= $giaGoc > 0 ? dinh_dang_tien($giaGoc) : 'Chờ báo giá' ?>
                                     </span>
                                 </div>
                             </div>
 
-                            <!-- HÀNG 4: NÚT THÊM VÀO GIỎ HÀNG TO RÕ DUY NHẤT -->
+                            <!-- HÀNG 4: NÚT THÊM VÀO GIỎ HÀNG / ĐẶT HÀNG TRƯỚC TO RÕ DUY NHẤT -->
                             <button type="submit" id="btnThemGioHang"
-                                class="btn btn-clean btn-lg w-100 py-2.5 fw-bold fs-6 rounded-pill shadow-sm d-flex align-items-center justify-content-center gap-2">
-                                <i class="bi bi-cart-check-fill fs-5"></i> Thêm Vào Giỏ Hàng
+                                class="btn <?= $laSapThuHoach ? 'nh-btn-preorder-lg' : 'btn-clean' ?> btn-lg w-100 py-2.5 fw-bold fs-6 shadow-sm d-flex align-items-center justify-content-center gap-2"
+                                style="border-radius: 15px !important;">
+                                <?php if ($laSapThuHoach && !$laChuSoHuu && !co_vai_tro('admin')): ?>
+                                    <i class="bi bi-calendar-check-fill"></i> Thêm Vào Giỏ Đặt Trước
+                                <?php else: ?>
+                                    <i class="bi bi-cart-plus-fill"></i> Thêm Vào Giỏ Hàng
+                                <?php endif; ?>
                             </button>
                         </form>
 
                     <?php elseif (co_vai_tro('nong_ho')): ?>
                         <!-- VAI TRÒ NÔNG HỘ -->
                         <?php if ($sanPham['ma_nong_ho'] == $nguoiDung['ma_nguoi_dung']): ?>
-                            <div class="nh-role-box-nongho">
+                            <div class="nh-role-box-nongho" style="border-radius: 15px !important;">
                                 <div class="d-flex align-items-center gap-2 mb-2">
                                     <div>
                                         <div class="fw-bold text-dark fs-6">Nông sản thuộc vườn của bạn</div>
@@ -299,39 +334,42 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
 
                                 <div class="d-flex flex-wrap gap-2 pt-2 border-top border-success-subtle mt-2">
                                     <a href="index.php?trang=nong_ho_form_san_pham&id=<?= $sanPham['ma_san_pham'] ?>"
-                                        class="btn btn-clean fw-bold rounded-pill px-3.5 py-2 shadow-sm d-inline-flex align-items-center gap-1.5">
-                                        <i class="bi bi-pencil-square"></i> Chỉnh Sửa
+                                        class="btn btn-clean fw-bold px-3.5 py-2 shadow-sm"
+                                        style="border-radius: 15px !important;">
+                                        Chỉnh Sửa
                                     </a>
-                                    <a href="index.php?trang=nong_ho_san_pham"
-                                        class="btn btn-outline-success fw-bold rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1.5">
-                                        <i class="bi bi-grid-fill"></i> Kho Hàng Của Tôi
+                                    <a href="index.php?trang=nong_ho_san_pham" class="btn btn-outline-success fw-bold px-3 py-2"
+                                        style="border-radius: 15px !important;">
+                                        Nông Sản Của Tôi
                                     </a>
-                                    <a href="index.php?trang=don_hang"
-                                        class="btn btn-light border fw-bold rounded-pill px-3 py-2 text-dark d-inline-flex align-items-center gap-1.5">
-                                        <i class="bi bi-receipt"></i> Đơn Hàng Cần Xử Lý
+                                    <a href="index.php?trang=don_hang" class="btn btn-light border fw-bold px-3 py-2 text-dark"
+                                        style="border-radius: 15px !important;">
+                                        Đơn Đặt Hàng
                                     </a>
                                 </div>
                             </div>
                         <?php else: ?>
-                            <div class="nh-role-box-nongho bg-light border-secondary-subtle">
+                            <div class="nh-role-box-nongho bg-light border-secondary-subtle"
+                                style="border-radius: 15px !important;">
                                 <div class="fw-bold text-dark fs-6 mb-1">Góc kết nối nhà vườn đồng nghiệp</div>
                                 <div class="text-muted small mb-2">
                                     Bạn đang đăng nhập tài khoản <strong>Nông Hộ</strong>. Để đặt mua hàng, vui lòng sử dụng tài
                                     khoản <strong>Người Mua</strong>.
                                 </div>
                                 <a href="index.php?nong_ho=<?= $sanPham['ma_nong_ho'] ?>"
-                                    class="btn btn-light border fw-bold rounded-pill px-3 py-1.5 small">
-                                    <i class="bi bi-collection-fill me-1"></i> Xem Các Nông Sản Của Vườn Này
+                                    class="btn btn-light border fw-bold px-3 py-1.5 small"
+                                    style="border-radius: 15px !important;">
+                                    Xem Các Nông Sản Của Vườn Này
                                 </a>
                             </div>
                         <?php endif; ?>
 
                     <?php elseif (co_vai_tro('admin')): ?>
                         <!-- VAI TRÒ ADMIN -->
-                        <div class="nh-role-box-admin">
+                        <div class="nh-role-box-admin" style="border-radius: 15px !important;">
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <div class="fw-bold text-dark fs-6">
-                                    <i class="bi bi-shield-shaded text-primary me-1"></i> Chế Độ Quản Trị Viên
+                                    Chế Độ Quản Trị Viên
                                 </div>
                                 <span
                                     class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill small fw-bold">
@@ -340,39 +378,46 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
                             </div>
                             <div class="small text-muted mb-2">
                                 Nông hộ: <?= htmlspecialchars($sanPham['ten_nong_ho']) ?> (SĐT:
-                                <?= htmlspecialchars($sanPham['sdt']) ?>)
+                                <a href="tel:<?= htmlspecialchars($sanPham['sdt']) ?>" class="text-success fw-bold text-decoration-none" title="Gọi cho nhà vườn">
+                                    <i class="bi bi-telephone-fill me-0.5" style="font-size: 0.72rem;"></i><?= htmlspecialchars($sanPham['sdt']) ?>
+                                </a>)
                             </div>
                             <div class="d-flex flex-wrap gap-2 pt-1">
                                 <a href="index.php?trang=admin_tong_quan&tu_khoa=<?= urlencode($sanPham['sdt']) ?>"
-                                    class="btn btn-primary fw-bold rounded-pill px-3.5 py-1.5 small shadow-sm">
-                                    <i class="bi bi-person-gear me-1"></i> Quản Lý Tài Khoản Nông Hộ Này
+                                    class="btn btn-primary fw-bold px-3.5 py-1.5 small shadow-sm"
+                                    style="border-radius: 15px !important;">
+                                    Quản Lý Tài Khoản Nông Hộ Này
                                 </a>
                                 <a href="index.php?trang=admin_tong_quan"
-                                    class="btn btn-outline-secondary fw-bold rounded-pill px-3 py-1.5 small">
-                                    <i class="bi bi-speedometer2 me-1"></i> Về Quản trị
+                                    class="btn btn-outline-secondary fw-bold px-3 py-1.5 small"
+                                    style="border-radius: 15px !important;">
+                                    Về Quản trị
                                 </a>
                             </div>
                         </div>
 
                     <?php else: ?>
                         <!-- KHÁCH CHƯA ĐĂNG NHẬP -->
-                        <div class="nh-role-box-guest">
+                        <div class="nh-role-box-guest" style="border-radius: 15px !important;">
                             <div class="d-flex align-items-start gap-3 flex-wrap flex-sm-nowrap">
                                 <div class="flex-grow-1">
-                                    <h6 class="fw-bold text-dark mb-1 fs-6">
-                                        Bạn muốn thu mua nông sản này?
-                                    </h6>
+                                    <h2 class="h6 fw-bold text-dark mb-1">
+                                        <?= $laSapThuHoach ? 'Bạn muốn đặt hàng trước nông sản này?' : 'Bạn muốn thu mua nông sản này?' ?>
+                                    </h2>
                                     <p class="text-muted small mb-3">
-                                        Bạn cần phải đăng nhập bằng tài khoản <strong>Người Mua</strong> để thương lượng giá
-                                        và đặt hàng trực tiếp từ nhà vườn.
+                                        <?= $laSapThuHoach
+                                            ? 'Bạn cần đăng nhập bằng tài khoản <strong>Người Mua</strong> để đặt giữ sản lượng trước mùa vụ và thương lượng giá với nhà vườn.'
+                                            : 'Bạn cần phải đăng nhập bằng tài khoản <strong>Người Mua</strong> để thương lượng giá và đặt hàng trực tiếp từ nhà vườn.' ?>
                                     </p>
                                     <div class="d-flex flex-wrap gap-2">
                                         <a href="index.php?trang=dang_nhap"
-                                            class="btn btn-clean px-4 py-2 fw-bold rounded-pill shadow-sm text-nowrap">
-                                            <i class="bi bi-box-arrow-in-right me-1"></i> Đăng Nhập
+                                            class="btn btn-clean px-4 py-2 fw-bold shadow-sm text-nowrap"
+                                            style="border-radius: 15px !important;">
+                                            Đăng Nhập
                                         </a>
                                         <a href="index.php?trang=dang_ky"
-                                            class="btn btn-outline-success px-3.5 py-2 fw-bold rounded-pill text-nowrap">
+                                            class="btn btn-outline-success px-3.5 py-2 fw-bold text-nowrap"
+                                            style="border-radius: 15px !important;">
                                             Đăng Ký
                                         </a>
                                     </div>
@@ -382,47 +427,45 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
                     <?php endif; ?>
                 </div>
 
+                <?php if (!co_vai_tro('admin') && !$laChuSoHuu): ?>
                 <!-- THẺ NÔNG HỘ / NHÀ VƯỜN CUNG CẤP (XUẤT XỨ UY TÍN) -->
-                <div class="nh-farmer-compact mb-3">
+                <div class="nh-farmer-compact mb-3" style="border-radius: 15px !important;">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <div class="d-flex align-items-center gap-2.5 overflow-hidden">
-                            <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center flex-shrink-0"
-                                style="width: 40px; height: 40px;">
-                                <i class="bi bi-person-fill fs-5"></i>
+                            <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center flex-shrink-0 fw-bold"
+                                style="width: 40px; height: 40px; font-size: 1rem;">
+                                <?= mb_strtoupper(mb_substr($sanPham['ten_nong_ho'] ?? 'N', 0, 1, 'UTF-8'), 'UTF-8') ?>
                             </div>
                             <div class="overflow-hidden">
                                 <div class="fw-bold text-dark text-truncate" style="font-size: 0.98rem;">
                                     <?= htmlspecialchars($sanPham['ten_nong_ho']) ?>
                                 </div>
-                                <div class="text-muted small text-truncate" style="font-size: 0.8rem;"
+                                <div class="text-muted small text-truncate" style="font-size: 0.85rem;"
                                     title="<?= htmlspecialchars($diaChiHienThi) ?>">
-                                    <i class="bi bi-geo-alt-fill text-danger me-0.5"></i>
                                     <?= htmlspecialchars($diaChiHienThi) ?>
                                 </div>
                             </div>
                         </div>
                         <span
                             class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 rounded-pill small fw-bold flex-shrink-0">
-                            <i class="bi bi-shield-check"></i> Đã duyệt
+                            Đã duyệt
                         </span>
                     </div>
 
                     <?php if (!empty($sanPham['don_thanh_cong']) && $sanPham['don_thanh_cong'] > 0): ?>
                         <div class="small text-muted py-1 border-top">
-                            <i class="bi bi-patch-check-fill text-success me-1"></i>Đã bán thành công: <strong
-                                class="text-dark"><?= (int) $sanPham['don_thanh_cong'] ?> đơn hàng</strong>
+                            Đã bán thành công: <strong class="text-dark"><?= (int) $sanPham['don_thanh_cong'] ?> đơn
+                                hàng</strong>
                         </div>
                     <?php endif; ?>
 
                     <!-- HOTLINE NHÀ VƯỜN -->
                     <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-                        <span class="small text-muted"><i class="bi bi-telephone-fill text-secondary me-1"></i>Hotline
-                            nhà vườn:</span>
                         <?php if (da_dang_nhap()): ?>
-                            <a href="#"
-                                class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-bold text-decoration-none">
-                                <i class="bi bi-telephone-outbound-fill me-1"></i>Gọi ngay:
-                                <?= htmlspecialchars($sanPham['sdt']) ?>
+                            <a href="tel:<?= htmlspecialchars($sanPham['sdt']) ?>"
+                                class="btn btn-sm btn-outline-success px-3 py-1 fw-bold text-decoration-none"
+                                style="border-radius: 15px !important;">
+                                Gọi ngay: <?= htmlspecialchars($sanPham['sdt']) ?>
                             </a>
                         <?php else: ?>
                             <div class="small">
@@ -434,6 +477,7 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
                         <?php endif; ?>
                     </div>
                 </div>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -485,18 +529,23 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
 
         if (!inputSl) return;
 
+        const laSapThuHoach = <?= $laSapThuHoach ? 'true' : 'false' ?>;
+        const coGiaNiemYet = <?= $giaGoc > 0 ? 'true' : 'false' ?>;
         const donViGia = <?= json_encode($sanPham['don_vi_gia'] ?? '') ?>;
+        const coTheQuyDoiDonVi = <?= $coTheQuyDoiDonVi ? 'true' : 'false' ?>;
+        const min = parseFloat(inputSl.min) || 0.1;
         const max = parseFloat(inputSl.max) || 99999999;
         let sl = parseFloat(inputSl.value);
         let gia = inputGiaRaw ? parseFloat(inputGiaRaw.value) : 0;
 
-        let vuotKho = (!isNaN(sl) && sl > max);
-        let slHopLe = (!isNaN(sl) && sl > 0 && !vuotKho);
+        let vuotKho = (coTheQuyDoiDonVi && !isNaN(sl) && sl > max);
+        let duoiToiThieu = (!isNaN(sl) && sl > 0 && sl < min);
+        let slHopLe = (!isNaN(sl) && sl >= min && !vuotKho);
         let giaHopLe = (!isNaN(gia) && gia > 0);
 
         // 1. Cảnh báo số lượng: chỉ 1 dòng ngắn gọn duy nhất dưới ô nhập
         if (khungSl && baoLoiSl) {
-            if (vuotKho) {
+            if (vuotKho || duoiToiThieu) {
                 khungSl.classList.add('is-invalid');
                 baoLoiSl.classList.remove('d-none');
             } else {
@@ -506,26 +555,51 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
         }
 
         // 2. Tính tiền & hiển thị trạng thái nút bấm
-        if (vuotKho) {
+        if (!coTheQuyDoiDonVi) {
             if (elTongTien) elTongTien.innerHTML = '<span class="text-muted fs-6">--</span>';
             if (btnSubmit) {
                 btnSubmit.disabled = true;
                 btnSubmit.classList.add('opacity-50');
-                btnSubmit.innerHTML = '<i class="bi bi-exclamation-circle me-1"></i> Kho chỉ còn tối đa ' + new Intl.NumberFormat('vi-VN').format(max) + ' ' + donViGia;
+                btnSubmit.innerHTML = 'Đơn vị kho & giá chưa tương thích';
+            }
+        } else if (vuotKho) {
+            if (elTongTien) elTongTien.innerHTML = '<span class="text-muted fs-6">--</span>';
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.classList.add('opacity-50');
+                btnSubmit.innerHTML = 'Kho chỉ còn tối đa ' + new Intl.NumberFormat('vi-VN').format(max) + ' ' + donViGia;
+            }
+        } else if (duoiToiThieu) {
+            if (elTongTien) elTongTien.innerHTML = '<span class="text-muted fs-6">--</span>';
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.classList.add('opacity-50');
+                btnSubmit.innerHTML = 'Đặt tối thiểu ' + new Intl.NumberFormat('vi-VN').format(min) + ' ' + donViGia;
             }
         } else if (!slHopLe) {
             if (elTongTien) elTongTien.innerHTML = '<span class="text-muted fs-6">--</span>';
             if (btnSubmit) {
                 btnSubmit.disabled = true;
                 btnSubmit.classList.add('opacity-50');
-                btnSubmit.innerHTML = '<i class="bi bi-exclamation-circle me-1"></i> Vui lòng nhập số lượng';
+                btnSubmit.innerHTML = 'Vui lòng nhập số lượng';
             }
         } else if (!giaHopLe) {
-            if (elTongTien) elTongTien.innerHTML = '<span class="text-muted fs-6">Chưa có giá</span>';
-            if (btnSubmit) {
-                btnSubmit.disabled = true;
-                btnSubmit.classList.add('opacity-50');
-                btnSubmit.innerHTML = '<i class="bi bi-exclamation-circle me-1"></i> Vui lòng nhập giá mua';
+            if (!coGiaNiemYet) {
+                if (elTongTien) elTongTien.innerHTML = '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 fs-6 fw-bold">Chờ báo giá</span>';
+                if (btnSubmit) {
+                    btnSubmit.disabled = false;
+                    btnSubmit.classList.remove('opacity-50');
+                    btnSubmit.innerHTML = laSapThuHoach
+                        ? '<i class="bi bi-calendar-check-fill"></i> Thêm Vào Giỏ Đặt Trước'
+                        : '<i class="bi bi-cart-plus-fill"></i> Thêm Vào Giỏ Hàng';
+                }
+            } else {
+                if (elTongTien) elTongTien.innerHTML = '<span class="text-muted fs-6">Vui lòng nhập giá</span>';
+                if (btnSubmit) {
+                    btnSubmit.disabled = true;
+                    btnSubmit.classList.add('opacity-50');
+                    btnSubmit.innerHTML = laSapThuHoach ? 'Vui lòng nhập giá đặt' : 'Vui lòng nhập giá mua';
+                }
             }
         } else {
             let tong = sl * gia;
@@ -534,34 +608,97 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
             if (btnSubmit) {
                 btnSubmit.disabled = false;
                 btnSubmit.classList.remove('opacity-50');
-                btnSubmit.innerHTML = '<i class="bi bi-cart-check-fill fs-5"></i> Thêm Vào Giỏ Hàng';
+                btnSubmit.innerHTML = laSapThuHoach
+                    ? '<i class="bi bi-calendar-check-fill"></i> Thêm Vào Giỏ Đặt Trước'
+                    : '<i class="bi bi-cart-plus-fill"></i> Thêm Vào Giỏ Hàng';
             }
         }
     }
 
-    // BẢO VỆ CHẶN SUBMIT NẾU SỐ LƯỢNG HOẶC GIÁ KHÔNG HỢP LỆ
+    // BẢO VỆ CHẶN SUBMIT TRUYỀN THỐNG & NÂNG CẤP THÊM GIỎ HÀNG NGẦM AJAX (KHÔNG TẢI LẠI TRANG)
     function kiemTraFormDatHang(event) {
+        if (event) event.preventDefault();
+
         const inputSl = document.getElementById('inputSoLuongMua');
         const inputGia = document.getElementById('inputGiaDeNghi');
-        if (!inputSl) return true;
+        const form = document.getElementById('formDatHangChiTiet');
+        const btnSubmit = document.getElementById('btnThemGioHang');
+        if (!inputSl || !form || !btnSubmit) return false;
 
+        const coGiaNiemYet = <?= $giaGoc > 0 ? 'true' : 'false' ?>;
         let sl = parseFloat(inputSl.value);
+        let min = parseFloat(inputSl.min) || 0.1;
         let max = parseFloat(inputSl.max) || 99999999;
         let gia = inputGia ? parseFloat(inputGia.value) : 0;
 
-        if (isNaN(sl) || sl <= 0 || sl > max) {
-            event.preventDefault();
+        if (isNaN(sl) || sl < min || sl > max) {
+            if (typeof hienThiToast === 'function') {
+                hienThiToast('error', 'Số lượng không hợp lệ', 'Vui lòng kiểm tra lại số lượng đặt mua (tối thiểu ' + min + ', tối đa ' + max + ').');
+            }
             return false;
         }
-        if (isNaN(gia) || gia <= 0) {
-            event.preventDefault();
+        if (coGiaNiemYet && (isNaN(gia) || gia <= 0)) {
+            if (typeof hienThiToast === 'function') {
+                hienThiToast('error', 'Giá mua không hợp lệ', 'Vui lòng nhập giá mua hợp lệ.');
+            }
             return false;
         }
-        return true;
+
+        // Gửi ngầm qua AJAX Fetch không tải lại trang
+        const originalBtnHtml = btnSubmit.innerHTML;
+        btnSubmit.disabled = true;
+        btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Đang thêm...';
+
+        const formData = new FormData(form);
+        formData.append('ajax', '1');
+
+        fetch('index.php?trang=them_gio_hang&ajax=1', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        })
+            .then(function (res) {
+                return res.json();
+            })
+            .then(function (data) {
+                if (data.thanh_cong) {
+                    // Cập nhật số lượng trên icon giỏ hàng header
+                    const cartBadge = document.getElementById('headerCartCount');
+                    if (cartBadge && typeof data.so_luong_gio !== 'undefined') {
+                        cartBadge.textContent = data.so_luong_gio;
+                        cartBadge.style.display = data.so_luong_gio > 0 ? '' : 'none';
+                    }
+                    if (typeof hienThiToast === 'function') {
+                        hienThiToast('success', 'Giỏ hàng', data.thong_bao || 'Đã thêm vào giỏ hàng thành công!');
+                    }
+                    const laSapThuHoach = <?= $laSapThuHoach ? 'true' : 'false' ?>;
+                    btnSubmit.innerHTML = laSapThuHoach ? 'Đã Thêm Đơn Đặt Trước!' : 'Đã Thêm Vào Giỏ!';
+                    setTimeout(function () {
+                        btnSubmit.innerHTML = originalBtnHtml;
+                        btnSubmit.disabled = false;
+                    }, 2000);
+                } else {
+                    if (typeof hienThiToast === 'function') {
+                        hienThiToast('error', 'Thông báo', data.thong_bao || 'Có lỗi xảy ra.');
+                    }
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerHTML = originalBtnHtml;
+                }
+            })
+            .catch(function (err) {
+                console.error('Lỗi thêm giỏ hàng AJAX:', err);
+                // Dự phòng: nếu lỗi mạng thì gửi form thêm giỏ hàng bình thường
+                form.submit();
+            });
+
+        return false;
     }
 
     // ==============================================================================
-    // LUCIAN UX/UI: QUẢN LÝ ALBUM ẢNH NÔNG SẢN (CHUYỂN ẢNH HAI BÊN, VUỐT CẢM ỨNG & PHÓNG TO)
+    // Xử lý chuyển ảnh, vuốt màn hình điện thoại và phóng to ảnh nông sản
     // ==============================================================================
     const dsAnhSanPham = <?= json_encode($dsAnhUrls, JSON_UNESCAPED_SLASHES) ?>;
     let chiSoAnhHienTai = 0;
@@ -570,7 +707,7 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
 
     function capNhatGiaoDienAnh(index, buoc = 0) {
         if (!dsAnhSanPham || dsAnhSanPham.length === 0) return;
-        
+
         // Vòng lặp xoay vòng tuần hoàn (0 <-> length - 1)
         if (index < 0) {
             index = dsAnhSanPham.length - 1;
@@ -665,7 +802,7 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
     document.addEventListener('DOMContentLoaded', function () {
         capNhatTongTienUocTinh();
 
-        // HỖ TRỢ VUỐT CẢM ỨNG (TOUCH SWIPE) TRÊN KHUNG ẢNH VÀ TRONG MODAL
+        // Hỗ trợ vuốt trái/phải trên điện thoại để đổi ảnh
         function bindSwipe(el) {
             if (!el || dsAnhSanPham.length <= 1) return;
             let startX = 0, startY = 0, endX = 0, endY = 0;
@@ -720,7 +857,7 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
     });
 </script>
 
-<!-- MODAL XEM ẢNH NÔNG SẢN TOÀN DIỆN KÍCH THƯỚC GỐC -->
+<!-- Hộp thoại phóng to xem rõ ảnh nông sản -->
 <div class="modal fade" id="modalXemAnhNongSan" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content bg-transparent border-0 shadow-none">
@@ -731,11 +868,13 @@ if (!empty($diaChi) && !empty($tinhNongHo)) {
                 </button>
 
                 <?php if ($coNhieuAnh): ?>
-                    <!-- NÚT CHUYỂN ẢNH TRONG MODAL PHÓNG TO -->
-                    <button type="button" class="nh-modal-nav-btn nh-modal-prev" onclick="chuyenAnhLienKe(-1)" aria-label="Xem ảnh trước">
+                    <!-- Nút mũi tên đổi ảnh khi đang xem phóng to -->
+                    <button type="button" class="nh-modal-nav-btn nh-modal-prev" onclick="chuyenAnhLienKe(-1)"
+                        aria-label="Xem ảnh trước">
                         <i class="bi bi-chevron-left"></i>
                     </button>
-                    <button type="button" class="nh-modal-nav-btn nh-modal-next" onclick="chuyenAnhLienKe(1)" aria-label="Xem ảnh tiếp theo">
+                    <button type="button" class="nh-modal-nav-btn nh-modal-next" onclick="chuyenAnhLienKe(1)"
+                        aria-label="Xem ảnh tiếp theo">
                         <i class="bi bi-chevron-right"></i>
                     </button>
                 <?php endif; ?>

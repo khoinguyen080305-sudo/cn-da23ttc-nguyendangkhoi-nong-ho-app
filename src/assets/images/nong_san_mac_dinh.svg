@@ -58,7 +58,7 @@
   <!-- 3. THÔNG BÁO RÕ RÀNG: ĐÂY LÀ ẢNH CHƯA UPLOAD (KHÔNG NHẦM VỚI SẢN PHẨM) -->
   <g transform="translate(0, -5)">
     <!-- Nhãn chính: To rõ, thanh lịch -->
-    <text x="200" y="288" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18.5" font-weight="800" fill="#475569" letter-spacing="0.3px">
+    <text x="200" y="288" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="800" fill="#475569" letter-spacing="0.3px">
       Chưa có hình ảnh
     </text>
   </g>

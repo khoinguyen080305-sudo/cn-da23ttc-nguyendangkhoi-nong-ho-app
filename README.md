@@ -1,8 +1,8 @@
 <div align="center">
 
-  <img src="assets/images/logo_icon.svg" alt="THÔNG VỤ Logo" width="88" />
+  <img src="https://github.com/user-attachments/assets/fd9468e1-64eb-43ad-b64e-a18db77bc4f4" alt="THÔNG VỤ Logo" width="88" />
 
-  <h1>THÔNG VỤ (nongho-app)</h1>
+  <h1>THÔNG VỤ</h1>
 
   <p>
     Ứng dụng hỗ trợ nông hộ tiếp cận thị trường và tiêu thụ nông sản theo mùa vụ — kết nối 1–1 với người mua và tự động trừ kho khi chốt đơn.
@@ -19,14 +19,13 @@
   <p>
     <a href="#-thông-tin-đồ-án">Thông tin đồ án</a> ·
     <a href="#-hướng-dẫn-cài-đặt--chạy-dự-án">Hướng dẫn cài đặt</a> ·
-    <a href="#-danh-sách-tài-khoản-mẫu-để-test-ngay-nông-hộ--người-mua">Tài khoản test</a> ·
     <a href="#-cấu-trúc-thư-mục-mã-nguồn-mvc">Cấu trúc MVC</a>
   </p>
 
   <br />
 
   <a href="#-hướng-dẫn-cài-đặt--chạy-dự-án">
-    <img src="assets/images/readme_banner.png" alt="THÔNG VỤ - Kết nối trực tiếp nông hộ và người mua" width="100%" />
+    <img src="https://github.com/user-attachments/assets/e851a4b7-25fa-4812-b09a-7ccbbbb029d3" alt="THÔNG VỤ - Kết nối trực tiếp nông hộ và người mua" width="100%" />
   </a>
 
 </div>
@@ -40,7 +39,7 @@
 - **Mã số sinh viên:** 110123117
 - **Lớp:** DA23TTC
 - **Trường:** Trường Kỹ thuật & Công nghệ – Đại học Trà Vinh
-- **Công nghệ nền tảng:** PHP 8.4.27 thuần theo mô hình kiến trúc MVC, CSDL MariaDB / MySQL (InnoDB 6 bảng), Bootstrap 5.3, JavaScript.
+- **Công nghệ nền tảng:** PHP 8.4.27 thuần theo mô hình kiến trúc MVC, CSDL MariaDB / MySQL, Bootstrap 5.3, JavaScript.
 
 ---
 
@@ -144,4 +143,4 @@ nongho-app/
 
 ---
 
-Chúc bạn có trải nghiệm tuyệt vời khi khám phá và kiểm thử dự án **Nông Hộ App**! 🌿
+Chúc bạn có trải nghiệm tuyệt vời khi khám phá và kiểm thử dự án!
